@@ -32,6 +32,18 @@ public enum Flipcash_Profile_V1_Profile {
                 method: "GetProfile"
             )
         }
+        /// Namespace for "GetProfiles" metadata.
+        public enum GetProfiles {
+            /// Request type for "GetProfiles".
+            public typealias Input = Flipcash_Profile_V1_GetProfilesRequest
+            /// Response type for "GetProfiles".
+            public typealias Output = Flipcash_Profile_V1_GetProfilesResponse
+            /// Descriptor for "GetProfiles".
+            public static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "flipcash.profile.v1.Profile"),
+                method: "GetProfiles"
+            )
+        }
         /// Namespace for "SetDisplayName" metadata.
         public enum SetDisplayName {
             /// Request type for "SetDisplayName".
@@ -143,6 +155,7 @@ public enum Flipcash_Profile_V1_Profile {
         /// Descriptors for all methods in the "flipcash.profile.v1.Profile" service.
         public static let descriptors: [GRPCCore.MethodDescriptor] = [
             GetProfile.descriptor,
+            GetProfiles.descriptor,
             SetDisplayName.descriptor,
             SetUsername.descriptor,
             SetProfilePicture.descriptor,
@@ -188,6 +201,36 @@ extension Flipcash_Profile_V1_Profile {
             deserializer: some GRPCCore.MessageDeserializer<Flipcash_Profile_V1_GetProfileResponse>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Flipcash_Profile_V1_GetProfileResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "GetProfiles" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > GetProfiles gets the profiles of a batch of users in one call, as a row
+        /// > showing each of them needs: the projection a chat member row, a roster
+        /// > page or a mention suggestion carries (see
+        /// > GetProfilesResponse.user_profiles). It is for a client that must name
+        /// > many users at once, such as the senders of a page of group messages, and
+        /// > would otherwise call GetProfile once per user. GetProfile remains the
+        /// > read for a user's profile view, and the only one carrying the fields a
+        /// > row leaves out.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Flipcash_Profile_V1_GetProfilesRequest` message.
+        ///   - serializer: A serializer for `Flipcash_Profile_V1_GetProfilesRequest` messages.
+        ///   - deserializer: A deserializer for `Flipcash_Profile_V1_GetProfilesResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        func getProfiles<Result>(
+            request: GRPCCore.ClientRequest<Flipcash_Profile_V1_GetProfilesRequest>,
+            serializer: some GRPCCore.MessageSerializer<Flipcash_Profile_V1_GetProfilesRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Flipcash_Profile_V1_GetProfilesResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Flipcash_Profile_V1_GetProfilesResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
 
         /// Call the "SetDisplayName" method.
@@ -343,6 +386,10 @@ extension Flipcash_Profile_V1_Profile {
         /// >
         /// > SetMinDmChatInitFee sets the minimum fee another user must pay to
         /// > initialize a DM chat with the caller, replacing any fee already set.
+        /// > Every payment that opens a DM is held to it, including one from a user
+        /// > who shares a private group with the caller. Such a user may instead open
+        /// > the DM without a payment (see chat.v1.StartChatRequest.DmChatParameters),
+        /// > after which any payment into it may be any amount.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Flipcash_Profile_V1_SetMinDmChatInitFeeRequest` message.
@@ -447,6 +494,47 @@ extension Flipcash_Profile_V1_Profile {
             try await self.client.unary(
                 request: request,
                 descriptor: Flipcash_Profile_V1_Profile.Method.GetProfile.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
+
+        /// Call the "GetProfiles" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > GetProfiles gets the profiles of a batch of users in one call, as a row
+        /// > showing each of them needs: the projection a chat member row, a roster
+        /// > page or a mention suggestion carries (see
+        /// > GetProfilesResponse.user_profiles). It is for a client that must name
+        /// > many users at once, such as the senders of a page of group messages, and
+        /// > would otherwise call GetProfile once per user. GetProfile remains the
+        /// > read for a user's profile view, and the only one carrying the fields a
+        /// > row leaves out.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Flipcash_Profile_V1_GetProfilesRequest` message.
+        ///   - serializer: A serializer for `Flipcash_Profile_V1_GetProfilesRequest` messages.
+        ///   - deserializer: A deserializer for `Flipcash_Profile_V1_GetProfilesResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        public func getProfiles<Result>(
+            request: GRPCCore.ClientRequest<Flipcash_Profile_V1_GetProfilesRequest>,
+            serializer: some GRPCCore.MessageSerializer<Flipcash_Profile_V1_GetProfilesRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Flipcash_Profile_V1_GetProfilesResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Flipcash_Profile_V1_GetProfilesResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: Flipcash_Profile_V1_Profile.Method.GetProfiles.descriptor,
                 serializer: serializer,
                 deserializer: deserializer,
                 options: options,
@@ -673,6 +761,10 @@ extension Flipcash_Profile_V1_Profile {
         /// >
         /// > SetMinDmChatInitFee sets the minimum fee another user must pay to
         /// > initialize a DM chat with the caller, replacing any fee already set.
+        /// > Every payment that opens a DM is held to it, including one from a user
+        /// > who shares a private group with the caller. Such a user may instead open
+        /// > the DM without a payment (see chat.v1.StartChatRequest.DmChatParameters),
+        /// > after which any payment into it may be any amount.
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Flipcash_Profile_V1_SetMinDmChatInitFeeRequest` message.
@@ -795,6 +887,42 @@ extension Flipcash_Profile_V1_Profile.ClientProtocol {
             request: request,
             serializer: GRPCProtobuf.ProtobufSerializer<Flipcash_Profile_V1_GetProfileRequest>(),
             deserializer: GRPCProtobuf.ProtobufDeserializer<Flipcash_Profile_V1_GetProfileResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "GetProfiles" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > GetProfiles gets the profiles of a batch of users in one call, as a row
+    /// > showing each of them needs: the projection a chat member row, a roster
+    /// > page or a mention suggestion carries (see
+    /// > GetProfilesResponse.user_profiles). It is for a client that must name
+    /// > many users at once, such as the senders of a page of group messages, and
+    /// > would otherwise call GetProfile once per user. GetProfile remains the
+    /// > read for a user's profile view, and the only one carrying the fields a
+    /// > row leaves out.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `Flipcash_Profile_V1_GetProfilesRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func getProfiles<Result>(
+        request: GRPCCore.ClientRequest<Flipcash_Profile_V1_GetProfilesRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Flipcash_Profile_V1_GetProfilesResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.getProfiles(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<Flipcash_Profile_V1_GetProfilesRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Flipcash_Profile_V1_GetProfilesResponse>(),
             options: options,
             onResponse: handleResponse
         )
@@ -989,6 +1117,10 @@ extension Flipcash_Profile_V1_Profile.ClientProtocol {
     /// >
     /// > SetMinDmChatInitFee sets the minimum fee another user must pay to
     /// > initialize a DM chat with the caller, replacing any fee already set.
+    /// > Every payment that opens a DM is held to it, including one from a user
+    /// > who shares a private group with the caller. Such a user may instead open
+    /// > the DM without a payment (see chat.v1.StartChatRequest.DmChatParameters),
+    /// > after which any payment into it may be any amount.
     ///
     /// - Parameters:
     ///   - request: A request containing a single `Flipcash_Profile_V1_SetMinDmChatInitFeeRequest` message.
@@ -1098,6 +1230,46 @@ extension Flipcash_Profile_V1_Profile.ClientProtocol {
             metadata: metadata
         )
         return try await self.getProfile(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "GetProfiles" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > GetProfiles gets the profiles of a batch of users in one call, as a row
+    /// > showing each of them needs: the projection a chat member row, a roster
+    /// > page or a mention suggestion carries (see
+    /// > GetProfilesResponse.user_profiles). It is for a client that must name
+    /// > many users at once, such as the senders of a page of group messages, and
+    /// > would otherwise call GetProfile once per user. GetProfile remains the
+    /// > read for a user's profile view, and the only one carrying the fields a
+    /// > row leaves out.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func getProfiles<Result>(
+        _ message: Flipcash_Profile_V1_GetProfilesRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Flipcash_Profile_V1_GetProfilesResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<Flipcash_Profile_V1_GetProfilesRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.getProfiles(
             request: request,
             options: options,
             onResponse: handleResponse
@@ -1317,6 +1489,10 @@ extension Flipcash_Profile_V1_Profile.ClientProtocol {
     /// >
     /// > SetMinDmChatInitFee sets the minimum fee another user must pay to
     /// > initialize a DM chat with the caller, replacing any fee already set.
+    /// > Every payment that opens a DM is held to it, including one from a user
+    /// > who shares a private group with the caller. Such a user may instead open
+    /// > the DM without a payment (see chat.v1.StartChatRequest.DmChatParameters),
+    /// > after which any payment into it may be any amount.
     ///
     /// - Parameters:
     ///   - message: request message to send.

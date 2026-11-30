@@ -118,14 +118,25 @@ public struct Flipcash_Messaging_V1_MessageId: Sendable {
 /// ClientMessageId is a client-generated identifier for a message send.
 ///
 /// It serves two purposes:
-///  - Idempotency: the server dedups on this value, so a retried SendMessage
-///    (e.g. after a network failure) returns the originally created message
-///    instead of assigning a new sequence number and creating a duplicate.
-///  - Correlation: clients use it to match an optimistic local echo to the
-///    server-assigned Message returned in the response.
+///  - Idempotency: a SendMessage carrying an ID the caller already sent with
+///    in the same chat is answered with the message that send created, rather
+///    than creating a duplicate, for at least 30 days after that send. A retry
+///    after a network failure is safe for that long. Past it the server may no
+///    longer recognize the ID, and a send reusing it creates a new message, so
+///    a client unsure whether an older send landed checks for it before
+///    sending again. A send carrying an ID the server still recognizes as
+///    another sender's in the chat is DENIED; it is never answered with their
+///    message.
+///  - Correlation: the message carries the ID back (Message.client_message_id),
+///    so the sender's clients match it to the optimistic local echo of the
+///    same send on any copy of the message they receive, not only the
+///    SendMessage response.
 ///
-/// Unlike MessageId, this is owned by the client and is not the message's
-/// canonical identity; it is typically a randomly generated UUID.
+/// It is not an identity, and the server does not enforce that it is unique:
+/// generate a fresh random value (a UUID) for every new send, and reuse it only
+/// to retry that send. Two messages in a chat may carry the same value, so a
+/// client matches it only against its own pending sends, by sender and value.
+/// MessageId is the message's identity.
 public struct Flipcash_Messaging_V1_ClientMessageId: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -184,7 +195,9 @@ public struct Flipcash_Messaging_V1_Message: Sendable {
   /// value — they  carry the previous count forward, so every message reports
   /// the running total. A member's unread count is computed entirely on the
   /// client as the difference between the latest message's unread_seq and the
-  /// unread_seq of the message at their READ pointer.
+  /// unread_seq of the message at their READ pointer, which the pointer
+  /// usually carries (see Pointer.unread_seq). A message's unread_seq never
+  /// changes once it is sent; edits and deletes leave it as it was.
   public var unreadSeq: UInt64 = 0
 
   /// If set, the timestamp this message was last edited at. Absent on messages
@@ -260,6 +273,27 @@ public struct Flipcash_Messaging_V1_Message: Sendable {
   /// from a server that does not redact.
   public var redacted: Bool = false
 
+  /// The client message ID the sender's client sent this message with (see
+  /// SendMessageRequest.client_message_id), so the sender's clients can match
+  /// any copy of it to the optimistic local echo of that send: the
+  /// SendMessage response, an event, a GetMessages or GetDelta page, a push.
+  ///
+  /// Set only on a message a user sent with SendMessage. Unset on a message
+  /// the server wrote (cash, system and the Flipcash team's messages), on one
+  /// sent before this field was added, and on a redacted copy. Carried to
+  /// every reader, though only the sender's clients have a use for it.
+  ///
+  /// Not unique (see ClientMessageId): a client matches it only against its
+  /// own pending sends, by sender_id and value.
+  public var clientMessageID: Flipcash_Messaging_V1_ClientMessageId {
+    get {return _clientMessageID ?? Flipcash_Messaging_V1_ClientMessageId()}
+    set {_clientMessageID = newValue}
+  }
+  /// Returns true if `clientMessageID` has been explicitly set.
+  public var hasClientMessageID: Bool {return self._clientMessageID != nil}
+  /// Clears the value of `clientMessageID`. Subsequent reads from it will return its default value.
+  public mutating func clearClientMessageID() {self._clientMessageID = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
@@ -269,6 +303,7 @@ public struct Flipcash_Messaging_V1_Message: Sendable {
   fileprivate var _ts: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
   fileprivate var _lastEditedTs: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
   fileprivate var _reactions: Flipcash_Messaging_V1_ReactionSummary? = nil
+  fileprivate var _clientMessageID: Flipcash_Messaging_V1_ClientMessageId? = nil
 }
 
 /// Content for a chat message
@@ -1794,6 +1829,45 @@ public struct Flipcash_Messaging_V1_Pointer: Sendable {
   /// Clears the value of `ts`. Subsequent reads from it will return its default value.
   public mutating func clearTs() {self._ts = nil}
 
+  /// The unread_seq of the message at value (see Message.unread_seq), so a
+  /// client computes the member's unread count from the chat's latest message
+  /// and this pointer alone, without fetching the message at value.
+  ///
+  /// Set only on a READ pointer, and only when the server recorded it with
+  /// the pointer's current value: absent on a pointer last advanced before
+  /// the server began recording it, and in the rare case the record does not
+  /// match the pointer, until the pointer next advances. Never set on a
+  /// DELIVERED pointer. A client works out a chat's unread count in order:
+  ///  1. No READ pointer at all (a member who has neither read nor sent in
+  ///     the chat): every message counting toward unread is unread, the
+  ///     latest message's unread_seq.
+  ///  2. A READ pointer at or past the latest message: nothing is unread.
+  ///  3. Otherwise, with unread_seq set: the latest message's unread_seq
+  ///     minus this value.
+  ///  4. Otherwise: the latest message's unread_seq minus that of the message
+  ///     at value, fetched.
+  ///
+  /// value and unread_seq are one state and move together: a client keeps
+  /// both from the same Pointer, never the highest value from one copy and
+  /// an unread_seq from another. A copy whose value is higher than the one
+  /// held replaces both, so one without unread_seq (written by a server that
+  /// did not record it) clears the unread_seq held; a copy whose value is
+  /// not higher is ignored whole, however late it arrives.
+  ///
+  /// A client advancing its own READ pointer learns of it from no Pointer in
+  /// a group: AdvancePointerResponse carries none, and a group's pointer
+  /// advances are published to no one. It sets its pointer's value and
+  /// unread_seq itself, from the message it advanced to, which is what the
+  /// server records.
+  public var unreadSeq: Flipcash_Messaging_V1_UnreadSequence {
+    get {return _unreadSeq ?? Flipcash_Messaging_V1_UnreadSequence()}
+    set {_unreadSeq = newValue}
+  }
+  /// Returns true if `unreadSeq` has been explicitly set.
+  public var hasUnreadSeq: Bool {return self._unreadSeq != nil}
+  /// Clears the value of `unreadSeq`. Subsequent reads from it will return its default value.
+  public mutating func clearUnreadSeq() {self._unreadSeq = nil}
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public enum TypeEnum: SwiftProtobuf.Enum, Swift.CaseIterable {
@@ -1845,6 +1919,22 @@ public struct Flipcash_Messaging_V1_Pointer: Sendable {
   fileprivate var _userID: Flipcash_Common_V1_UserId? = nil
   fileprivate var _value: Flipcash_Messaging_V1_MessageId? = nil
   fileprivate var _ts: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
+  fileprivate var _unreadSeq: Flipcash_Messaging_V1_UnreadSequence? = nil
+}
+
+/// UnreadSequence is a message's unread_seq (see Message.unread_seq), wrapped
+/// so its absence is told apart from a real 0: a pointer at a message that
+/// precedes every message counting toward unread carries 0.
+public struct Flipcash_Messaging_V1_UnreadSequence: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var value: UInt64 = 0
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public init() {}
 }
 
 public struct Flipcash_Messaging_V1_MessageIdBatch: Sendable {
@@ -2157,7 +2247,7 @@ extension Flipcash_Messaging_V1_ClientMessageId: SwiftProtobuf.Message, SwiftPro
 
 extension Flipcash_Messaging_V1_Message: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Message"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}message_id\0\u{3}sender_id\0\u{1}content\0\u{1}ts\0\u{3}unread_seq\0\u{3}last_edited_ts\0\u{3}event_sequence\0\u{1}reactions\0\u{1}redacted\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}message_id\0\u{3}sender_id\0\u{1}content\0\u{1}ts\0\u{3}unread_seq\0\u{3}last_edited_ts\0\u{3}event_sequence\0\u{1}reactions\0\u{1}redacted\0\u{3}client_message_id\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -2174,6 +2264,7 @@ extension Flipcash_Messaging_V1_Message: SwiftProtobuf.Message, SwiftProtobuf._M
       case 7: try { try decoder.decodeSingularUInt64Field(value: &self.eventSequence) }()
       case 8: try { try decoder.decodeSingularMessageField(value: &self._reactions) }()
       case 9: try { try decoder.decodeSingularBoolField(value: &self.redacted) }()
+      case 10: try { try decoder.decodeSingularMessageField(value: &self._clientMessageID) }()
       default: break
       }
     }
@@ -2211,6 +2302,9 @@ extension Flipcash_Messaging_V1_Message: SwiftProtobuf.Message, SwiftProtobuf._M
     if self.redacted != false {
       try visitor.visitSingularBoolField(value: self.redacted, fieldNumber: 9)
     }
+    try { if let v = self._clientMessageID {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -2224,6 +2318,7 @@ extension Flipcash_Messaging_V1_Message: SwiftProtobuf.Message, SwiftProtobuf._M
     if lhs.eventSequence != rhs.eventSequence {return false}
     if lhs._reactions != rhs._reactions {return false}
     if lhs.redacted != rhs.redacted {return false}
+    if lhs._clientMessageID != rhs._clientMessageID {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3600,7 +3695,7 @@ extension Flipcash_Messaging_V1_ReactionUpdateBatch: SwiftProtobuf.Message, Swif
 
 extension Flipcash_Messaging_V1_Pointer: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".Pointer"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}type\0\u{3}user_id\0\u{1}value\0\u{1}ts\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}type\0\u{3}user_id\0\u{1}value\0\u{1}ts\0\u{3}unread_seq\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -3612,6 +3707,7 @@ extension Flipcash_Messaging_V1_Pointer: SwiftProtobuf.Message, SwiftProtobuf._M
       case 2: try { try decoder.decodeSingularMessageField(value: &self._userID) }()
       case 3: try { try decoder.decodeSingularMessageField(value: &self._value) }()
       case 4: try { try decoder.decodeSingularMessageField(value: &self._ts) }()
+      case 5: try { try decoder.decodeSingularMessageField(value: &self._unreadSeq) }()
       default: break
       }
     }
@@ -3634,6 +3730,9 @@ extension Flipcash_Messaging_V1_Pointer: SwiftProtobuf.Message, SwiftProtobuf._M
     try { if let v = self._ts {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
     } }()
+    try { if let v = self._unreadSeq {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 5)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
@@ -3642,6 +3741,7 @@ extension Flipcash_Messaging_V1_Pointer: SwiftProtobuf.Message, SwiftProtobuf._M
     if lhs._userID != rhs._userID {return false}
     if lhs._value != rhs._value {return false}
     if lhs._ts != rhs._ts {return false}
+    if lhs._unreadSeq != rhs._unreadSeq {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -3649,6 +3749,36 @@ extension Flipcash_Messaging_V1_Pointer: SwiftProtobuf.Message, SwiftProtobuf._M
 
 extension Flipcash_Messaging_V1_Pointer.TypeEnum: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0UNKNOWN\0\u{1}SENT\0\u{1}DELIVERED\0\u{1}READ\0")
+}
+
+extension Flipcash_Messaging_V1_UnreadSequence: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".UnreadSequence"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}value\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularUInt64Field(value: &self.value) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.value != 0 {
+      try visitor.visitSingularUInt64Field(value: self.value, fieldNumber: 1)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Flipcash_Messaging_V1_UnreadSequence, rhs: Flipcash_Messaging_V1_UnreadSequence) -> Bool {
+    if lhs.value != rhs.value {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
 }
 
 extension Flipcash_Messaging_V1_MessageIdBatch: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {

@@ -135,6 +135,9 @@ public struct Flipcash_Profile_V1_UserProfile: Sendable {
   /// user. Public, so it is returned for any user, not just the caller. Unset
   /// when the user hasn't set one, in which case the server default applies.
   /// Update it with SetMinDmChatInitFee.
+  ///
+  /// A user who shares a private group with this user may open a DM with
+  /// them without paying it (see chat.v1.StartChatRequest.DmChatParameters).
   public var minDmChatInitFee: Flipcash_Common_V1_FiatPaymentAmount {
     get {return _minDmChatInitFee ?? Flipcash_Common_V1_FiatPaymentAmount()}
     set {_minDmChatInitFee = newValue}
