@@ -814,7 +814,9 @@ extension Flipcash_Chat_V1_Chat {
         ///
         /// > Source IDL Documentation:
         /// >
-        /// > StartChat starts a new chat.
+        /// > StartChat starts a new chat: a public or private group, or the DM
+        /// > between the caller and a user they share a private group with (see
+        /// > StartChatRequest.DmChatParameters, including when a client may call it).
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Flipcash_Chat_V1_StartChatRequest` message.
@@ -2312,7 +2314,9 @@ extension Flipcash_Chat_V1_Chat {
         ///
         /// > Source IDL Documentation:
         /// >
-        /// > StartChat starts a new chat.
+        /// > StartChat starts a new chat: a public or private group, or the DM
+        /// > between the caller and a user they share a private group with (see
+        /// > StartChatRequest.DmChatParameters, including when a client may call it).
         ///
         /// - Parameters:
         ///   - request: A request containing a single `Flipcash_Chat_V1_StartChatRequest` message.
@@ -4087,7 +4091,9 @@ extension Flipcash_Chat_V1_Chat.ClientProtocol {
     ///
     /// > Source IDL Documentation:
     /// >
-    /// > StartChat starts a new chat.
+    /// > StartChat starts a new chat: a public or private group, or the DM
+    /// > between the caller and a user they share a private group with (see
+    /// > StartChatRequest.DmChatParameters, including when a client may call it).
     ///
     /// - Parameters:
     ///   - request: A request containing a single `Flipcash_Chat_V1_StartChatRequest` message.
@@ -5740,7 +5746,9 @@ extension Flipcash_Chat_V1_Chat.ClientProtocol {
     ///
     /// > Source IDL Documentation:
     /// >
-    /// > StartChat starts a new chat.
+    /// > StartChat starts a new chat: a public or private group, or the DM
+    /// > between the caller and a user they share a private group with (see
+    /// > StartChatRequest.DmChatParameters, including when a client may call it).
     ///
     /// - Parameters:
     ///   - message: request message to send.

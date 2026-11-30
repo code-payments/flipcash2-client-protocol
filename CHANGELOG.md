@@ -8,6 +8,64 @@ called out explicitly even when nothing else did.
 release notes, so a version with no entry here does not release. Write the entry in the same PR that
 syncs the contract, while the diff is still in front of you.
 
+## 0.30.0
+
+Synced to [`flipcash2-protobuf-api@174446e4`](https://github.com/code-payments/flipcash2-protobuf-api/commit/174446e4706fad66e292458d11b29a89662414cb),
+picking up [#173](https://github.com/code-payments/flipcash2-protobuf-api/pull/173),
+[#174](https://github.com/code-payments/flipcash2-protobuf-api/pull/174),
+[#175](https://github.com/code-payments/flipcash2-protobuf-api/pull/175) and
+[#176](https://github.com/code-payments/flipcash2-protobuf-api/pull/176).
+
+Adds a fee-free way to open a DM, a batch profile read, and two fields that let a client match its
+sends and count unread messages without extra reads. The wire format is compatible and nothing was
+renumbered. The one shape change that breaks code is a new oneof case on `StartChatRequest`.
+
+### Breaking
+
+- **Exhaustive switches over `StartChatRequest.parameters` break:** a new `dm` case (field 3,
+  `DmChatParameters`). Swift's generated `OneOf_Parameters` enum is where this bites; Kotlin code
+  with an `else` branch compiles unchanged.
+
+### Added
+
+- **`StartChatRequest.DmChatParameters { recipient, roster_proof }`.** Opens the DM between the
+  caller and `recipient` without paying the recipient's DM fee, when both are members of the private
+  group `roster_proof`. Call it only when the user sends their first message, then send that message
+  with `SendMessage` into the returned chat: an opened DM shows in both feeds straight away, and
+  opening it publishes no event and sends no push. `DENIED` for the caller or the Flipcash team
+  account, and when `roster_proof` is not a private group both belong to. A DM that already exists
+  is returned with `OK` without checking `roster_proof`.
+- **`Profile.GetProfiles`**, for up to 100 users per call. Profiles come back once per user, in the
+  order the request first names them, and a user the server doesn't know is left out. Each carries
+  only `user_id`, `display_name`, `username`, `profile_picture`, `join_ts` and
+  `flipcard_customization`; everything else, the caller's own private fields included, is still read
+  with `GetProfile`. `Result` has only `OK`.
+- **`Message.client_message_id`** (field 10), the ID the sender's client sent the message with, on
+  every copy of it: the `SendMessage` response, events, `GetMessages` and `GetDelta` pages, pushes.
+  Unset on server-written messages (cash, system, Flipcash team), on messages sent before this field
+  existed, and on redacted copies. It is not unique, so match it only against your own pending sends,
+  by `sender_id` and value.
+- **`Pointer.unread_seq`** (field 5), a new `UnreadSequence { value }`: the `unread_seq` of the
+  message the pointer is at. Set only on READ pointers the server recorded it for, so absent is
+  common and is not the same as `0`, which is a real value. When it is set, a chat's unread count is
+  the latest message's `unread_seq` minus this, with no fetch of the message at the pointer. Keep
+  `value` and `unread_seq` from the same `Pointer`: a copy with a higher `value` and no `unread_seq`
+  clears the one held.
+
+### Changed
+
+- **`StartChatRequest.idempotency_key` is no longer marked required.** The server still rejects a
+  `public_group` or `private_group` request without one as `INVALID_ARGUMENT`; only `dm` may omit it.
+  The generated validators no longer catch a missing key before the call.
+- **`SendMessageResponse.Result.DENIED` also covers a `client_message_id` already carried by another
+  sender's message in the chat.** Generate a fresh random ID for every new send and reuse it only to
+  retry that send. The server answers a retry with the original message for at least 30 days.
+- **`Member.pointers` is now carried on the viewer's own entry in a group's `Metadata.members`.**
+  Before, a group member's pointers were never carried. No other `Member` a group returns has them,
+  `GetRoster` pages included.
+
+Nothing else existing changed.
+
 ## 0.29.0
 
 Synced to [`flipcash2-protobuf-api@a17c9abe`](https://github.com/code-payments/flipcash2-protobuf-api/commit/a17c9abeaaab038619c94b3e046a405c711ea46a),

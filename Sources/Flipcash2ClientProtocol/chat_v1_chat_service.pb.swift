@@ -713,8 +713,10 @@ public struct Flipcash_Chat_V1_StartChatRequest: Sendable {
   // methods supported on all messages.
 
   /// Parameters for the kind of chat being created. The variant selects the
-  /// kind of chat. Both create a chat of type GROUP: one public, one
-  /// private.
+  /// kind of chat: public_group and private_group create a chat of type
+  /// GROUP, one public, one private; dm opens the canonical DM between the
+  /// caller and another user without a payment (see DmChatParameters,
+  /// including when a client may call it).
   public var parameters: Flipcash_Chat_V1_StartChatRequest.OneOf_Parameters? = nil
 
   public var publicGroup: Flipcash_Chat_V1_StartChatRequest.PublicGroupChatParameters {
@@ -733,9 +735,22 @@ public struct Flipcash_Chat_V1_StartChatRequest: Sendable {
     set {parameters = .privateGroup(newValue)}
   }
 
+  public var dm: Flipcash_Chat_V1_StartChatRequest.DmChatParameters {
+    get {
+      if case .dm(let v)? = parameters {return v}
+      return Flipcash_Chat_V1_StartChatRequest.DmChatParameters()
+    }
+    set {parameters = .dm(newValue)}
+  }
+
   /// Key for retrying this request safely. A retry with the same key from the
   /// same caller returns the chat the first attempt created, with result OK,
   /// even if the parameters differ.
+  ///
+  /// Required for public_group and private_group: the server rejects a
+  /// request for either without one as INVALID_ARGUMENT. Not used for dm,
+  /// which may omit it: a DM's ID is derived from its two members, so a
+  /// retry finds the DM already open.
   public var idempotencyKey: Flipcash_Chat_V1_IdempotencyKey {
     get {return _idempotencyKey ?? Flipcash_Chat_V1_IdempotencyKey()}
     set {_idempotencyKey = newValue}
@@ -757,11 +772,14 @@ public struct Flipcash_Chat_V1_StartChatRequest: Sendable {
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   /// Parameters for the kind of chat being created. The variant selects the
-  /// kind of chat. Both create a chat of type GROUP: one public, one
-  /// private.
+  /// kind of chat: public_group and private_group create a chat of type
+  /// GROUP, one public, one private; dm opens the canonical DM between the
+  /// caller and another user without a payment (see DmChatParameters,
+  /// including when a client may call it).
   public enum OneOf_Parameters: Equatable, Sendable {
     case publicGroup(Flipcash_Chat_V1_StartChatRequest.PublicGroupChatParameters)
     case privateGroup(Flipcash_Chat_V1_StartChatRequest.PrivateGroupChatParameters)
+    case dm(Flipcash_Chat_V1_StartChatRequest.DmChatParameters)
 
   }
 
@@ -899,6 +917,74 @@ public struct Flipcash_Chat_V1_StartChatRequest: Sendable {
     fileprivate var _coverPicture: Flipcash_Blob_V1_BlobId? = nil
   }
 
+  /// Parameters for opening the DM (of type DM) between the caller and
+  /// recipient without paying the recipient's DM chat initialization fee,
+  /// by proving that the two share a private group: both must be members of
+  /// roster_proof.
+  ///
+  /// WHEN TO CALL: only once the user sends their first message to the
+  /// recipient. Never call it when the user merely opens a conversation
+  /// screen, views a profile, or taps to message someone. The DM shows in
+  /// both users' feeds as soon as it is opened, so a DM opened that the user
+  /// never writes in leaves an empty chat in the recipient's feed. When the
+  /// user sends, call StartChat, then send the message with
+  /// Messaging.SendMessage into the returned chat. The recipient learns of
+  /// the DM from that message: opening it publishes no event and sends no
+  /// push. If SendMessage fails, retry it: the DM stays open, and calling
+  /// StartChat again is harmless.
+  ///
+  /// A DM is also opened by a DM payment that meets the recipient's fee
+  /// (see intent.v1.ChatMetadata.DmPayment), which needs no StartChat call.
+  /// A payment below the fee does not open a DM, even between users who
+  /// share a private group: open it with StartChat first, or pay the fee.
+  ///
+  /// The result is DENIED when recipient is the caller or the Flipcash team
+  /// account, whether or not a DM with them exists. Otherwise, if the DM
+  /// already exists, however it was opened, it is returned with result OK
+  /// and roster_proof is not checked. If it does not, the result is DENIED
+  /// when roster_proof is not a private group, or the caller or recipient is
+  /// not a member of it. Blocks are not checked: a block hides a DM from the
+  /// user who blocked, as it does for a DM opened by a payment, rather than
+  /// keeping it from being opened.
+  ///
+  /// A DM opened this way never offers a return of a payment
+  /// (messaging.v1.CashContent.Return.offer), since no payment opened it.
+  public struct DmChatParameters: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    /// The other member of the DM.
+    public var recipient: Flipcash_Common_V1_UserId {
+      get {return _recipient ?? Flipcash_Common_V1_UserId()}
+      set {_recipient = newValue}
+    }
+    /// Returns true if `recipient` has been explicitly set.
+    public var hasRecipient: Bool {return self._recipient != nil}
+    /// Clears the value of `recipient`. Subsequent reads from it will return its default value.
+    public mutating func clearRecipient() {self._recipient = nil}
+
+    /// A private group (see Metadata.is_private) that both the caller and
+    /// recipient are members of. Membership alone counts: holding the
+    /// group's key is not required. It is read only to open the DM, and
+    /// nothing about it is kept on the DM.
+    public var rosterProof: Flipcash_Common_V1_ChatId {
+      get {return _rosterProof ?? Flipcash_Common_V1_ChatId()}
+      set {_rosterProof = newValue}
+    }
+    /// Returns true if `rosterProof` has been explicitly set.
+    public var hasRosterProof: Bool {return self._rosterProof != nil}
+    /// Clears the value of `rosterProof`. Subsequent reads from it will return its default value.
+    public mutating func clearRosterProof() {self._rosterProof = nil}
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+
+    fileprivate var _recipient: Flipcash_Common_V1_UserId? = nil
+    fileprivate var _rosterProof: Flipcash_Common_V1_ChatId? = nil
+  }
+
   public init() {}
 
   fileprivate var _idempotencyKey: Flipcash_Chat_V1_IdempotencyKey? = nil
@@ -914,7 +1000,8 @@ public struct Flipcash_Chat_V1_StartChatResponse: Sendable {
 
   /// The metadata for the newly created chat, including the server-generated
   /// chat_id and any profile picture or cover picture renditions the server
-  /// derived. Set only when result == OK.
+  /// derived. For dm, the DM's metadata, whether this call opened it or it
+  /// already existed. Set only when result == OK.
   public var chat: Flipcash_Chat_V1_Metadata {
     get {return _chat ?? Flipcash_Chat_V1_Metadata()}
     set {_chat = newValue}
@@ -4897,7 +4984,7 @@ extension Flipcash_Chat_V1_GetMentionSuggestionsResponse.Result: SwiftProtobuf._
 
 extension Flipcash_Chat_V1_StartChatRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".StartChatRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}public_group\0\u{3}private_group\0\u{4}\u{7}idempotency_key\0\u{1}auth\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}public_group\0\u{3}private_group\0\u{1}dm\0\u{4}\u{6}idempotency_key\0\u{1}auth\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -4931,6 +5018,19 @@ extension Flipcash_Chat_V1_StartChatRequest: SwiftProtobuf.Message, SwiftProtobu
           self.parameters = .privateGroup(v)
         }
       }()
+      case 3: try {
+        var v: Flipcash_Chat_V1_StartChatRequest.DmChatParameters?
+        var hadOneofValue = false
+        if let current = self.parameters {
+          hadOneofValue = true
+          if case .dm(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.parameters = .dm(v)
+        }
+      }()
       case 9: try { try decoder.decodeSingularMessageField(value: &self._idempotencyKey) }()
       case 10: try { try decoder.decodeSingularMessageField(value: &self._auth) }()
       default: break
@@ -4951,6 +5051,10 @@ extension Flipcash_Chat_V1_StartChatRequest: SwiftProtobuf.Message, SwiftProtobu
     case .privateGroup?: try {
       guard case .privateGroup(let v)? = self.parameters else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case .dm?: try {
+      guard case .dm(let v)? = self.parameters else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
     }()
     case nil: break
     }
@@ -5070,6 +5174,45 @@ extension Flipcash_Chat_V1_StartChatRequest.PrivateGroupChatParameters: SwiftPro
     if lhs._profilePicture != rhs._profilePicture {return false}
     if lhs.description_p != rhs.description_p {return false}
     if lhs._coverPicture != rhs._coverPicture {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Flipcash_Chat_V1_StartChatRequest.DmChatParameters: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Flipcash_Chat_V1_StartChatRequest.protoMessageName + ".DmChatParameters"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}recipient\0\u{3}roster_proof\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._recipient) }()
+      case 2: try { try decoder.decodeSingularMessageField(value: &self._rosterProof) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._recipient {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try { if let v = self._rosterProof {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Flipcash_Chat_V1_StartChatRequest.DmChatParameters, rhs: Flipcash_Chat_V1_StartChatRequest.DmChatParameters) -> Bool {
+    if lhs._recipient != rhs._recipient {return false}
+    if lhs._rosterProof != rhs._rosterProof {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }

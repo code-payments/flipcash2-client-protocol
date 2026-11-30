@@ -1,4 +1,4 @@
 # Pinned upstream contract. Regenerate with scripts/sync-protos.sh <sha>.
 upstream: code-payments/flipcash2-protobuf-api
-commit: a17c9abeaaab038619c94b3e046a405c711ea46a
-subject: Add chat archiving to the Chat service (#172)
+commit: 174446e4706fad66e292458d11b29a89662414cb
+subject: Add the unread sequence to read pointers (#176)

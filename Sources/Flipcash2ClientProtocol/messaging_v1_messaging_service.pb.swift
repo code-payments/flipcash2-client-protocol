@@ -418,9 +418,13 @@ public struct Flipcash_Messaging_V1_SendMessageRequest: Sendable {
   /// at all, and the send is DENIED.
   public var content: [Flipcash_Messaging_V1_Content] = []
 
-  /// Client-generated idempotency token for this send. Used to dedup retried
-  /// sends and to correlate the optimistic local echo with the server-assigned
-  /// message returned in the response.
+  /// Client-generated idempotency token for this send: a fresh random value
+  /// for every new send, reused only to retry it. A retry is answered with
+  /// the message the first send created, for as long as ClientMessageId
+  /// describes, and an ID another sender's message in this chat carries is
+  /// DENIED. The message carries the ID back (Message.client_message_id), so
+  /// the client matches its optimistic local echo on any copy of the message,
+  /// not only this response.
   public var clientMessageID: Flipcash_Messaging_V1_ClientMessageId {
     get {return _clientMessageID ?? Flipcash_Messaging_V1_ClientMessageId()}
     set {_clientMessageID = newValue}
@@ -471,6 +475,10 @@ public struct Flipcash_Messaging_V1_SendMessageResponse: Sendable {
   public enum Result: SwiftProtobuf.Enum, Swift.CaseIterable {
     public typealias RawValue = Int
     case ok // = 0
+
+    /// The send is refused: the caller may not send this content to the
+    /// chat, or client_message_id is carried by a message someone else sent
+    /// in it (see ClientMessageId).
     case denied // = 1
 
     /// The content is EncryptedContent and the chat is neither a DM nor a

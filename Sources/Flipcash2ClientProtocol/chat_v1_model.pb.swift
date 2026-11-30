@@ -588,7 +588,12 @@ public struct Flipcash_Chat_V1_Member: @unchecked Sendable {
   ///
   /// If set, the list may contain DELIVERED and READ pointers. SENT pointers
   /// are only shared between the sender and server, to indicate persistence.
-  /// Hydrated for a DM's participants; a group member's are never carried.
+  /// Hydrated for a DM's participants, in Metadata.members and on its
+  /// GetRoster page. In a group, only on the viewer's own entry in
+  /// Metadata.members (the one member a group's Metadata carries), and on no
+  /// other Member a group returns, its GetRoster pages included. A READ
+  /// pointer usually carries the unread_seq of its message (see
+  /// messaging.v1.Pointer.unread_seq).
   public var pointers: [Flipcash_Messaging_V1_Pointer] {
     get {return _storage._pointers}
     set {_uniqueStorage()._pointers = newValue}
@@ -814,40 +819,40 @@ public struct Flipcash_Chat_V1_HoldingsSummary: Sendable {
 /// Pin is one pinned message in a chat (see Chat.PinMessage). A chat's pins
 /// are ordered most recently pinned first; pinning a message that is already
 /// pinned does not move it.
-public struct Flipcash_Chat_V1_Pin: Sendable {
+public struct Flipcash_Chat_V1_Pin: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// The pinned message.
   public var messageID: Flipcash_Messaging_V1_MessageId {
-    get {return _messageID ?? Flipcash_Messaging_V1_MessageId()}
-    set {_messageID = newValue}
+    get {return _storage._messageID ?? Flipcash_Messaging_V1_MessageId()}
+    set {_uniqueStorage()._messageID = newValue}
   }
   /// Returns true if `messageID` has been explicitly set.
-  public var hasMessageID: Bool {return self._messageID != nil}
+  public var hasMessageID: Bool {return _storage._messageID != nil}
   /// Clears the value of `messageID`. Subsequent reads from it will return its default value.
-  public mutating func clearMessageID() {self._messageID = nil}
+  public mutating func clearMessageID() {_uniqueStorage()._messageID = nil}
 
   /// The user who pinned it.
   public var pinnedBy: Flipcash_Common_V1_UserId {
-    get {return _pinnedBy ?? Flipcash_Common_V1_UserId()}
-    set {_pinnedBy = newValue}
+    get {return _storage._pinnedBy ?? Flipcash_Common_V1_UserId()}
+    set {_uniqueStorage()._pinnedBy = newValue}
   }
   /// Returns true if `pinnedBy` has been explicitly set.
-  public var hasPinnedBy: Bool {return self._pinnedBy != nil}
+  public var hasPinnedBy: Bool {return _storage._pinnedBy != nil}
   /// Clears the value of `pinnedBy`. Subsequent reads from it will return its default value.
-  public mutating func clearPinnedBy() {self._pinnedBy = nil}
+  public mutating func clearPinnedBy() {_uniqueStorage()._pinnedBy = nil}
 
   /// When it was pinned.
   public var pinnedAt: SwiftProtobuf.Google_Protobuf_Timestamp {
-    get {return _pinnedAt ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
-    set {_pinnedAt = newValue}
+    get {return _storage._pinnedAt ?? SwiftProtobuf.Google_Protobuf_Timestamp()}
+    set {_uniqueStorage()._pinnedAt = newValue}
   }
   /// Returns true if `pinnedAt` has been explicitly set.
-  public var hasPinnedAt: Bool {return self._pinnedAt != nil}
+  public var hasPinnedAt: Bool {return _storage._pinnedAt != nil}
   /// Clears the value of `pinnedAt`. Subsequent reads from it will return its default value.
-  public mutating func clearPinnedAt() {self._pinnedAt = nil}
+  public mutating func clearPinnedAt() {_uniqueStorage()._pinnedAt = nil}
 
   /// The pinned message itself, as the viewer may read it: redacted (see
   /// messaging.v1.Message.redacted) when the read that returned it was
@@ -865,47 +870,41 @@ public struct Flipcash_Chat_V1_Pin: Sendable {
   /// pin. When PinSummary.latest is one, a client that shows the next pin
   /// fetches it with Chat.GetPinnedMessages.
   public var message: Flipcash_Messaging_V1_Message {
-    get {return _message ?? Flipcash_Messaging_V1_Message()}
-    set {_message = newValue}
+    get {return _storage._message ?? Flipcash_Messaging_V1_Message()}
+    set {_uniqueStorage()._message = newValue}
   }
   /// Returns true if `message` has been explicitly set.
-  public var hasMessage: Bool {return self._message != nil}
+  public var hasMessage: Bool {return _storage._message != nil}
   /// Clears the value of `message`. Subsequent reads from it will return its default value.
-  public mutating func clearMessage() {self._message = nil}
+  public mutating func clearMessage() {_uniqueStorage()._message = nil}
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _messageID: Flipcash_Messaging_V1_MessageId? = nil
-  fileprivate var _pinnedBy: Flipcash_Common_V1_UserId? = nil
-  fileprivate var _pinnedAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
-  fileprivate var _message: Flipcash_Messaging_V1_Message? = nil
+  fileprivate var _storage = _StorageClass.defaultInstance
 }
 
 /// PinSummary is the state of a chat's pinned messages that is shown with the
 /// chat (see Metadata.pin_summary).
-public struct Flipcash_Chat_V1_PinSummary: @unchecked Sendable {
+public struct Flipcash_Chat_V1_PinSummary: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
   /// The most recently pinned message. Unset when nothing is pinned.
   public var latest: Flipcash_Chat_V1_Pin {
-    get {return _storage._latest ?? Flipcash_Chat_V1_Pin()}
-    set {_uniqueStorage()._latest = newValue}
+    get {return _latest ?? Flipcash_Chat_V1_Pin()}
+    set {_latest = newValue}
   }
   /// Returns true if `latest` has been explicitly set.
-  public var hasLatest: Bool {return _storage._latest != nil}
+  public var hasLatest: Bool {return self._latest != nil}
   /// Clears the value of `latest`. Subsequent reads from it will return its default value.
-  public mutating func clearLatest() {_uniqueStorage()._latest = nil}
+  public mutating func clearLatest() {self._latest = nil}
 
   /// The number of pinned messages. The server caps how many messages a
   /// chat may have pinned, 5 today (see Chat.PinMessage).
-  public var count: UInt32 {
-    get {return _storage._count}
-    set {_uniqueStorage()._count = newValue}
-  }
+  public var count: UInt32 = 0
 
   /// Version of the chat's pins: advanced by exactly one on every pin and
   /// unpin, never by a no-op, and 0 for a chat that has never had a pin.
@@ -917,16 +916,13 @@ public struct Flipcash_Chat_V1_PinSummary: @unchecked Sendable {
   /// sequence and has no delta to fetch against it; a client that finds
   /// itself behind refetches its pins with Chat.GetPinnedMessages (see
   /// MetadataUpdate.PinsChanged).
-  public var version: UInt64 {
-    get {return _storage._version}
-    set {_uniqueStorage()._version = newValue}
-  }
+  public var version: UInt64 = 0
 
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   public init() {}
 
-  fileprivate var _storage = _StorageClass.defaultInstance
+  fileprivate var _latest: Flipcash_Chat_V1_Pin? = nil
 }
 
 public struct Flipcash_Chat_V1_MetadataUpdate: Sendable {
@@ -1218,44 +1214,41 @@ public struct Flipcash_Chat_V1_MetadataUpdate: Sendable {
   /// change, so it takes summary and refetches its pins with
   /// Chat.GetPinnedMessages. A client at summary.version or later has
   /// already seen it and drops it.
-  public struct PinsChanged: @unchecked Sendable {
+  public struct PinsChanged: Sendable {
     // SwiftProtobuf.Message conformance is added in an extension below. See the
     // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
     // methods supported on all messages.
 
-    public var change: OneOf_Change? {
-      get {return _storage._change}
-      set {_uniqueStorage()._change = newValue}
-    }
+    public var change: Flipcash_Chat_V1_MetadataUpdate.PinsChanged.OneOf_Change? = nil
 
     /// The pin made, now the chat's most recently pinned message.
     public var pinned: Flipcash_Chat_V1_Pin {
       get {
-        if case .pinned(let v)? = _storage._change {return v}
+        if case .pinned(let v)? = change {return v}
         return Flipcash_Chat_V1_Pin()
       }
-      set {_uniqueStorage()._change = .pinned(newValue)}
+      set {change = .pinned(newValue)}
     }
 
     /// The message unpinned.
     public var unpinned: Flipcash_Messaging_V1_MessageId {
       get {
-        if case .unpinned(let v)? = _storage._change {return v}
+        if case .unpinned(let v)? = change {return v}
         return Flipcash_Messaging_V1_MessageId()
       }
-      set {_uniqueStorage()._change = .unpinned(newValue)}
+      set {change = .unpinned(newValue)}
     }
 
     /// The chat's pin summary after the change, replacing
     /// Metadata.pin_summary.
     public var summary: Flipcash_Chat_V1_PinSummary {
-      get {return _storage._summary ?? Flipcash_Chat_V1_PinSummary()}
-      set {_uniqueStorage()._summary = newValue}
+      get {return _summary ?? Flipcash_Chat_V1_PinSummary()}
+      set {_summary = newValue}
     }
     /// Returns true if `summary` has been explicitly set.
-    public var hasSummary: Bool {return _storage._summary != nil}
+    public var hasSummary: Bool {return self._summary != nil}
     /// Clears the value of `summary`. Subsequent reads from it will return its default value.
-    public mutating func clearSummary() {_uniqueStorage()._summary = nil}
+    public mutating func clearSummary() {self._summary = nil}
 
     public var unknownFields = SwiftProtobuf.UnknownStorage()
 
@@ -1269,7 +1262,7 @@ public struct Flipcash_Chat_V1_MetadataUpdate: Sendable {
 
     public init() {}
 
-    fileprivate var _storage = _StorageClass.defaultInstance
+    fileprivate var _summary: Flipcash_Chat_V1_PinSummary? = nil
   }
 
   public init() {}
@@ -3572,59 +3565,11 @@ extension Flipcash_Chat_V1_Pin: SwiftProtobuf.Message, SwiftProtobuf._MessageImp
   public static let protoMessageName: String = _protobuf_package + ".Pin"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}message_id\0\u{3}pinned_by\0\u{3}pinned_at\0\u{1}message\0")
 
-  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    while let fieldNumber = try decoder.nextFieldNumber() {
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every case branch when no optimizations are
-      // enabled. https://github.com/apple/swift-protobuf/issues/1034
-      switch fieldNumber {
-      case 1: try { try decoder.decodeSingularMessageField(value: &self._messageID) }()
-      case 2: try { try decoder.decodeSingularMessageField(value: &self._pinnedBy) }()
-      case 3: try { try decoder.decodeSingularMessageField(value: &self._pinnedAt) }()
-      case 4: try { try decoder.decodeSingularMessageField(value: &self._message) }()
-      default: break
-      }
-    }
-  }
-
-  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    // The use of inline closures is to circumvent an issue where the compiler
-    // allocates stack space for every if/case branch local when no optimizations
-    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-    // https://github.com/apple/swift-protobuf/issues/1182
-    try { if let v = self._messageID {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-    } }()
-    try { if let v = self._pinnedBy {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    } }()
-    try { if let v = self._pinnedAt {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-    } }()
-    try { if let v = self._message {
-      try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
-    } }()
-    try unknownFields.traverse(visitor: &visitor)
-  }
-
-  public static func ==(lhs: Flipcash_Chat_V1_Pin, rhs: Flipcash_Chat_V1_Pin) -> Bool {
-    if lhs._messageID != rhs._messageID {return false}
-    if lhs._pinnedBy != rhs._pinnedBy {return false}
-    if lhs._pinnedAt != rhs._pinnedAt {return false}
-    if lhs._message != rhs._message {return false}
-    if lhs.unknownFields != rhs.unknownFields {return false}
-    return true
-  }
-}
-
-extension Flipcash_Chat_V1_PinSummary: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
-  public static let protoMessageName: String = _protobuf_package + ".PinSummary"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}latest\0\u{1}count\0\u{1}version\0")
-
   fileprivate class _StorageClass {
-    var _latest: Flipcash_Chat_V1_Pin? = nil
-    var _count: UInt32 = 0
-    var _version: UInt64 = 0
+    var _messageID: Flipcash_Messaging_V1_MessageId? = nil
+    var _pinnedBy: Flipcash_Common_V1_UserId? = nil
+    var _pinnedAt: SwiftProtobuf.Google_Protobuf_Timestamp? = nil
+    var _message: Flipcash_Messaging_V1_Message? = nil
 
       // This property is used as the initial default value for new instances of the type.
       // The type itself is protecting the reference to its storage via CoW semantics.
@@ -3635,9 +3580,10 @@ extension Flipcash_Chat_V1_PinSummary: SwiftProtobuf.Message, SwiftProtobuf._Mes
     private init() {}
 
     init(copying source: _StorageClass) {
-      _latest = source._latest
-      _count = source._count
-      _version = source._version
+      _messageID = source._messageID
+      _pinnedBy = source._pinnedBy
+      _pinnedAt = source._pinnedAt
+      _message = source._message
     }
   }
 
@@ -3656,9 +3602,10 @@ extension Flipcash_Chat_V1_PinSummary: SwiftProtobuf.Message, SwiftProtobuf._Mes
         // allocates stack space for every case branch when no optimizations are
         // enabled. https://github.com/apple/swift-protobuf/issues/1034
         switch fieldNumber {
-        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._latest) }()
-        case 2: try { try decoder.decodeSingularUInt32Field(value: &_storage._count) }()
-        case 3: try { try decoder.decodeSingularUInt64Field(value: &_storage._version) }()
+        case 1: try { try decoder.decodeSingularMessageField(value: &_storage._messageID) }()
+        case 2: try { try decoder.decodeSingularMessageField(value: &_storage._pinnedBy) }()
+        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._pinnedAt) }()
+        case 4: try { try decoder.decodeSingularMessageField(value: &_storage._message) }()
         default: break
         }
       }
@@ -3671,31 +3618,79 @@ extension Flipcash_Chat_V1_PinSummary: SwiftProtobuf.Message, SwiftProtobuf._Mes
       // allocates stack space for every if/case branch local when no optimizations
       // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
       // https://github.com/apple/swift-protobuf/issues/1182
-      try { if let v = _storage._latest {
+      try { if let v = _storage._messageID {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
       } }()
-      if _storage._count != 0 {
-        try visitor.visitSingularUInt32Field(value: _storage._count, fieldNumber: 2)
+      try { if let v = _storage._pinnedBy {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+      } }()
+      try { if let v = _storage._pinnedAt {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+      } }()
+      try { if let v = _storage._message {
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 4)
+      } }()
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Flipcash_Chat_V1_Pin, rhs: Flipcash_Chat_V1_Pin) -> Bool {
+    if lhs._storage !== rhs._storage {
+      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
+        let _storage = _args.0
+        let rhs_storage = _args.1
+        if _storage._messageID != rhs_storage._messageID {return false}
+        if _storage._pinnedBy != rhs_storage._pinnedBy {return false}
+        if _storage._pinnedAt != rhs_storage._pinnedAt {return false}
+        if _storage._message != rhs_storage._message {return false}
+        return true
       }
-      if _storage._version != 0 {
-        try visitor.visitSingularUInt64Field(value: _storage._version, fieldNumber: 3)
+      if !storagesAreEqual {return false}
+    }
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Flipcash_Chat_V1_PinSummary: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".PinSummary"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}latest\0\u{1}count\0\u{1}version\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._latest) }()
+      case 2: try { try decoder.decodeSingularUInt32Field(value: &self.count) }()
+      case 3: try { try decoder.decodeSingularUInt64Field(value: &self.version) }()
+      default: break
       }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._latest {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if self.count != 0 {
+      try visitor.visitSingularUInt32Field(value: self.count, fieldNumber: 2)
+    }
+    if self.version != 0 {
+      try visitor.visitSingularUInt64Field(value: self.version, fieldNumber: 3)
     }
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Flipcash_Chat_V1_PinSummary, rhs: Flipcash_Chat_V1_PinSummary) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._latest != rhs_storage._latest {return false}
-        if _storage._count != rhs_storage._count {return false}
-        if _storage._version != rhs_storage._version {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
+    if lhs._latest != rhs._latest {return false}
+    if lhs.count != rhs.count {return false}
+    if lhs.version != rhs.version {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
@@ -4155,107 +4150,69 @@ extension Flipcash_Chat_V1_MetadataUpdate.PinsChanged: SwiftProtobuf.Message, Sw
   public static let protoMessageName: String = Flipcash_Chat_V1_MetadataUpdate.protoMessageName + ".PinsChanged"
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}pinned\0\u{1}unpinned\0\u{1}summary\0")
 
-  fileprivate class _StorageClass {
-    var _change: Flipcash_Chat_V1_MetadataUpdate.PinsChanged.OneOf_Change?
-    var _summary: Flipcash_Chat_V1_PinSummary? = nil
-
-      // This property is used as the initial default value for new instances of the type.
-      // The type itself is protecting the reference to its storage via CoW semantics.
-      // This will force a copy to be made of this reference when the first mutation occurs;
-      // hence, it is safe to mark this as `nonisolated(unsafe)`.
-      static nonisolated(unsafe) let defaultInstance = _StorageClass()
-
-    private init() {}
-
-    init(copying source: _StorageClass) {
-      _change = source._change
-      _summary = source._summary
-    }
-  }
-
-  fileprivate mutating func _uniqueStorage() -> _StorageClass {
-    if !isKnownUniquelyReferenced(&_storage) {
-      _storage = _StorageClass(copying: _storage)
-    }
-    return _storage
-  }
-
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
-    _ = _uniqueStorage()
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      while let fieldNumber = try decoder.nextFieldNumber() {
-        // The use of inline closures is to circumvent an issue where the compiler
-        // allocates stack space for every case branch when no optimizations are
-        // enabled. https://github.com/apple/swift-protobuf/issues/1034
-        switch fieldNumber {
-        case 1: try {
-          var v: Flipcash_Chat_V1_Pin?
-          var hadOneofValue = false
-          if let current = _storage._change {
-            hadOneofValue = true
-            if case .pinned(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._change = .pinned(v)
-          }
-        }()
-        case 2: try {
-          var v: Flipcash_Messaging_V1_MessageId?
-          var hadOneofValue = false
-          if let current = _storage._change {
-            hadOneofValue = true
-            if case .unpinned(let m) = current {v = m}
-          }
-          try decoder.decodeSingularMessageField(value: &v)
-          if let v = v {
-            if hadOneofValue {try decoder.handleConflictingOneOf()}
-            _storage._change = .unpinned(v)
-          }
-        }()
-        case 3: try { try decoder.decodeSingularMessageField(value: &_storage._summary) }()
-        default: break
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try {
+        var v: Flipcash_Chat_V1_Pin?
+        var hadOneofValue = false
+        if let current = self.change {
+          hadOneofValue = true
+          if case .pinned(let m) = current {v = m}
         }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.change = .pinned(v)
+        }
+      }()
+      case 2: try {
+        var v: Flipcash_Messaging_V1_MessageId?
+        var hadOneofValue = false
+        if let current = self.change {
+          hadOneofValue = true
+          if case .unpinned(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.change = .unpinned(v)
+        }
+      }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._summary) }()
+      default: break
       }
     }
   }
 
   public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
-    try withExtendedLifetime(_storage) { (_storage: _StorageClass) in
-      // The use of inline closures is to circumvent an issue where the compiler
-      // allocates stack space for every if/case branch local when no optimizations
-      // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
-      // https://github.com/apple/swift-protobuf/issues/1182
-      switch _storage._change {
-      case .pinned?: try {
-        guard case .pinned(let v)? = _storage._change else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
-      }()
-      case .unpinned?: try {
-        guard case .unpinned(let v)? = _storage._change else { preconditionFailure() }
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-      }()
-      case nil: break
-      }
-      try { if let v = _storage._summary {
-        try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
-      } }()
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    switch self.change {
+    case .pinned?: try {
+      guard case .pinned(let v)? = self.change else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    }()
+    case .unpinned?: try {
+      guard case .unpinned(let v)? = self.change else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    }()
+    case nil: break
     }
+    try { if let v = self._summary {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
     try unknownFields.traverse(visitor: &visitor)
   }
 
   public static func ==(lhs: Flipcash_Chat_V1_MetadataUpdate.PinsChanged, rhs: Flipcash_Chat_V1_MetadataUpdate.PinsChanged) -> Bool {
-    if lhs._storage !== rhs._storage {
-      let storagesAreEqual: Bool = withExtendedLifetime((lhs._storage, rhs._storage)) { (_args: (_StorageClass, _StorageClass)) in
-        let _storage = _args.0
-        let rhs_storage = _args.1
-        if _storage._change != rhs_storage._change {return false}
-        if _storage._summary != rhs_storage._summary {return false}
-        return true
-      }
-      if !storagesAreEqual {return false}
-    }
+    if lhs.change != rhs.change {return false}
+    if lhs._summary != rhs._summary {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
     return true
   }
