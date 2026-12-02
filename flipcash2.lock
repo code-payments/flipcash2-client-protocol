@@ -1,4 +1,4 @@
 # Pinned upstream contract. Regenerate with scripts/sync-protos.sh <sha>.
 upstream: code-payments/flipcash2-protobuf-api
-commit: 174446e4706fad66e292458d11b29a89662414cb
-subject: Add the unread sequence to read pointers (#176)
+commit: 7c3c8eb6a8953a1513a4d0d6c88735b385eea1ab
+subject: Add the BatchAdvancePointer RPC (#177)

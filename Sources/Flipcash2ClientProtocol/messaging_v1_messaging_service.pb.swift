@@ -1517,6 +1517,112 @@ public struct Flipcash_Messaging_V1_AdvancePointerResponse: Sendable {
   public init() {}
 }
 
+public struct Flipcash_Messaging_V1_BatchAdvancePointerRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The advances to make. Two may name the same chat, for its DELIVERED and
+  /// READ pointers, or the same pointer, where the higher value wins.
+  public var advances: [Flipcash_Messaging_V1_BatchAdvancePointerRequest.Advance] = []
+
+  public var auth: Flipcash_Common_V1_Auth {
+    get {return _auth ?? Flipcash_Common_V1_Auth()}
+    set {_auth = newValue}
+  }
+  /// Returns true if `auth` has been explicitly set.
+  public var hasAuth: Bool {return self._auth != nil}
+  /// Clears the value of `auth`. Subsequent reads from it will return its default value.
+  public mutating func clearAuth() {self._auth = nil}
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  /// One pointer advance, with AdvancePointerRequest's fields and rules.
+  public struct Advance: Sendable {
+    // SwiftProtobuf.Message conformance is added in an extension below. See the
+    // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+    // methods supported on all messages.
+
+    public var chatID: Flipcash_Common_V1_ChatId {
+      get {return _chatID ?? Flipcash_Common_V1_ChatId()}
+      set {_chatID = newValue}
+    }
+    /// Returns true if `chatID` has been explicitly set.
+    public var hasChatID: Bool {return self._chatID != nil}
+    /// Clears the value of `chatID`. Subsequent reads from it will return its default value.
+    public mutating func clearChatID() {self._chatID = nil}
+
+    public var pointerType: Flipcash_Messaging_V1_Pointer.TypeEnum = .unknown
+
+    public var newValue: Flipcash_Messaging_V1_MessageId {
+      get {return _newValue ?? Flipcash_Messaging_V1_MessageId()}
+      set {_newValue = newValue}
+    }
+    /// Returns true if `newValue` has been explicitly set.
+    public var hasNewValue: Bool {return self._newValue != nil}
+    /// Clears the value of `newValue`. Subsequent reads from it will return its default value.
+    public mutating func clearNewValue() {self._newValue = nil}
+
+    public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+    public init() {}
+
+    fileprivate var _chatID: Flipcash_Common_V1_ChatId? = nil
+    fileprivate var _newValue: Flipcash_Messaging_V1_MessageId? = nil
+  }
+
+  public init() {}
+
+  fileprivate var _auth: Flipcash_Common_V1_Auth? = nil
+}
+
+public struct Flipcash_Messaging_V1_BatchAdvancePointerResponse: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  public var result: Flipcash_Messaging_V1_BatchAdvancePointerResponse.Result = .ok
+
+  /// One result per requested advance, in request order: results[i] is what
+  /// AdvancePointer would have answered for advances[i]. Set only when
+  /// result == OK.
+  public var results: [Flipcash_Messaging_V1_AdvancePointerResponse.Result] = []
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  public enum Result: SwiftProtobuf.Enum, Swift.CaseIterable {
+    public typealias RawValue = Int
+    case ok // = 0
+    case UNRECOGNIZED(Int)
+
+    public init() {
+      self = .ok
+    }
+
+    public init?(rawValue: Int) {
+      switch rawValue {
+      case 0: self = .ok
+      default: self = .UNRECOGNIZED(rawValue)
+      }
+    }
+
+    public var rawValue: Int {
+      switch self {
+      case .ok: return 0
+      case .UNRECOGNIZED(let i): return i
+      }
+    }
+
+    // The compiler won't synthesize support with the UNRECOGNIZED case.
+    public static let allCases: [Flipcash_Messaging_V1_BatchAdvancePointerResponse.Result] = [
+      .ok,
+    ]
+
+  }
+
+  public init() {}
+}
+
 public struct Flipcash_Messaging_V1_NotifyIsTypingRequest: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -2941,6 +3047,128 @@ extension Flipcash_Messaging_V1_AdvancePointerResponse: SwiftProtobuf.Message, S
 
 extension Flipcash_Messaging_V1_AdvancePointerResponse.Result: SwiftProtobuf._ProtoNameProviding {
   public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0OK\0\u{1}DENIED\0\u{1}MESSAGE_NOT_FOUND\0")
+}
+
+extension Flipcash_Messaging_V1_BatchAdvancePointerRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".BatchAdvancePointerRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}advances\0\u{2}\u{9}auth\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeRepeatedMessageField(value: &self.advances) }()
+      case 10: try { try decoder.decodeSingularMessageField(value: &self._auth) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    if !self.advances.isEmpty {
+      try visitor.visitRepeatedMessageField(value: self.advances, fieldNumber: 1)
+    }
+    try { if let v = self._auth {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Flipcash_Messaging_V1_BatchAdvancePointerRequest, rhs: Flipcash_Messaging_V1_BatchAdvancePointerRequest) -> Bool {
+    if lhs.advances != rhs.advances {return false}
+    if lhs._auth != rhs._auth {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Flipcash_Messaging_V1_BatchAdvancePointerRequest.Advance: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = Flipcash_Messaging_V1_BatchAdvancePointerRequest.protoMessageName + ".Advance"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}chat_id\0\u{3}pointer_type\0\u{3}new_value\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._chatID) }()
+      case 2: try { try decoder.decodeSingularEnumField(value: &self.pointerType) }()
+      case 3: try { try decoder.decodeSingularMessageField(value: &self._newValue) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._chatID {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    if self.pointerType != .unknown {
+      try visitor.visitSingularEnumField(value: self.pointerType, fieldNumber: 2)
+    }
+    try { if let v = self._newValue {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Flipcash_Messaging_V1_BatchAdvancePointerRequest.Advance, rhs: Flipcash_Messaging_V1_BatchAdvancePointerRequest.Advance) -> Bool {
+    if lhs._chatID != rhs._chatID {return false}
+    if lhs.pointerType != rhs.pointerType {return false}
+    if lhs._newValue != rhs._newValue {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Flipcash_Messaging_V1_BatchAdvancePointerResponse: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".BatchAdvancePointerResponse"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{1}result\0\u{1}results\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularEnumField(value: &self.result) }()
+      case 2: try { try decoder.decodeRepeatedEnumField(value: &self.results) }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    if self.result != .ok {
+      try visitor.visitSingularEnumField(value: self.result, fieldNumber: 1)
+    }
+    if !self.results.isEmpty {
+      try visitor.visitPackedEnumField(value: self.results, fieldNumber: 2)
+    }
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Flipcash_Messaging_V1_BatchAdvancePointerResponse, rhs: Flipcash_Messaging_V1_BatchAdvancePointerResponse) -> Bool {
+    if lhs.result != rhs.result {return false}
+    if lhs.results != rhs.results {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Flipcash_Messaging_V1_BatchAdvancePointerResponse.Result: SwiftProtobuf._ProtoNameProviding {
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0OK\0")
 }
 
 extension Flipcash_Messaging_V1_NotifyIsTypingRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
