@@ -8,6 +8,23 @@ called out explicitly even when nothing else did.
 release notes, so a version with no entry here does not release. Write the entry in the same PR that
 syncs the contract, while the diff is still in front of you.
 
+## 0.31.0
+
+Synced to [`flipcash2-protobuf-api@7c3c8eb6`](https://github.com/code-payments/flipcash2-protobuf-api/commit/7c3c8eb6a8953a1513a4d0d6c88735b385eea1ab),
+picking up [#177](https://github.com/code-payments/flipcash2-protobuf-api/pull/177).
+
+Adds one RPC that advances up to 100 pointers in a single call. Nothing existing changed, nothing was
+renumbered, and the upgrade needs no code change.
+
+### Added
+
+- `Messaging.BatchAdvancePointer`, taking `BatchAdvancePointerRequest` with 1-100 `Advance` entries.
+  Each entry is a `chat_id`, a `pointer_type` (`DELIVERED` or `READ` only), and a `new_value`.
+- `BatchAdvancePointerResponse`: `result` (`OK`) and `results`, one `AdvancePointerResponse.Result`
+  per advance in request order, set only when `result` is `OK`.
+- Advances apply independently, not atomically, and are safe to retry. One request may name a chat
+  twice (`DELIVERED` and `READ`) or the same pointer twice, in which case the higher value wins.
+
 ## 0.30.0
 
 Synced to [`flipcash2-protobuf-api@174446e4`](https://github.com/code-payments/flipcash2-protobuf-api/commit/174446e4706fad66e292458d11b29a89662414cb),

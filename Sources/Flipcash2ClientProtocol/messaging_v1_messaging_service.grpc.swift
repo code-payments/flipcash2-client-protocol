@@ -164,6 +164,18 @@ public enum Flipcash_Messaging_V1_Messaging {
                 method: "AdvancePointer"
             )
         }
+        /// Namespace for "BatchAdvancePointer" metadata.
+        public enum BatchAdvancePointer {
+            /// Request type for "BatchAdvancePointer".
+            public typealias Input = Flipcash_Messaging_V1_BatchAdvancePointerRequest
+            /// Response type for "BatchAdvancePointer".
+            public typealias Output = Flipcash_Messaging_V1_BatchAdvancePointerResponse
+            /// Descriptor for "BatchAdvancePointer".
+            public static let descriptor = GRPCCore.MethodDescriptor(
+                service: GRPCCore.ServiceDescriptor(fullyQualifiedService: "flipcash.messaging.v1.Messaging"),
+                method: "BatchAdvancePointer"
+            )
+        }
         /// Namespace for "NotifyIsTyping" metadata.
         public enum NotifyIsTyping {
             /// Request type for "NotifyIsTyping".
@@ -202,6 +214,7 @@ public enum Flipcash_Messaging_V1_Messaging {
             GetReactionSummary.descriptor,
             GetReactionSummaries.descriptor,
             AdvancePointer.descriptor,
+            BatchAdvancePointer.descriptor,
             NotifyIsTyping.descriptor,
             GetCashMessageReturnStatus.descriptor
         ]
@@ -550,6 +563,40 @@ extension Flipcash_Messaging_V1_Messaging {
             deserializer: some GRPCCore.MessageDeserializer<Flipcash_Messaging_V1_AdvancePointerResponse>,
             options: GRPCCore.CallOptions,
             onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Flipcash_Messaging_V1_AdvancePointerResponse>) async throws -> Result
+        ) async throws -> Result where Result: Sendable
+
+        /// Call the "BatchAdvancePointer" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > BatchAdvancePointer advances many of the caller's pointers, across any
+        /// > number of chats, in one call: for example the DELIVERED pointers of every
+        /// > chat a sync brought new messages to, or the READ pointers of a "mark all
+        /// > as read". Each advance is an AdvancePointer, with its checks, its result
+        /// > and its pointer update, answered on its own: one advance being DENIED or
+        /// > MESSAGE_NOT_FOUND leaves the others as they would be in a call of their
+        /// > own.
+        /// > 
+        /// > The advances are independent and not atomic. A call that fails with an
+        /// > error may have made some of them; pointers only move forward, so the
+        /// > call is safe to retry as is, and an advance it already made is an OK
+        /// > that changes nothing.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Flipcash_Messaging_V1_BatchAdvancePointerRequest` message.
+        ///   - serializer: A serializer for `Flipcash_Messaging_V1_BatchAdvancePointerRequest` messages.
+        ///   - deserializer: A deserializer for `Flipcash_Messaging_V1_BatchAdvancePointerResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        func batchAdvancePointer<Result>(
+            request: GRPCCore.ClientRequest<Flipcash_Messaging_V1_BatchAdvancePointerRequest>,
+            serializer: some GRPCCore.MessageSerializer<Flipcash_Messaging_V1_BatchAdvancePointerRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Flipcash_Messaging_V1_BatchAdvancePointerResponse>,
+            options: GRPCCore.CallOptions,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Flipcash_Messaging_V1_BatchAdvancePointerResponse>) async throws -> Result
         ) async throws -> Result where Result: Sendable
 
         /// Call the "NotifyIsTyping" method.
@@ -1080,6 +1127,51 @@ extension Flipcash_Messaging_V1_Messaging {
             )
         }
 
+        /// Call the "BatchAdvancePointer" method.
+        ///
+        /// > Source IDL Documentation:
+        /// >
+        /// > BatchAdvancePointer advances many of the caller's pointers, across any
+        /// > number of chats, in one call: for example the DELIVERED pointers of every
+        /// > chat a sync brought new messages to, or the READ pointers of a "mark all
+        /// > as read". Each advance is an AdvancePointer, with its checks, its result
+        /// > and its pointer update, answered on its own: one advance being DENIED or
+        /// > MESSAGE_NOT_FOUND leaves the others as they would be in a call of their
+        /// > own.
+        /// > 
+        /// > The advances are independent and not atomic. A call that fails with an
+        /// > error may have made some of them; pointers only move forward, so the
+        /// > call is safe to retry as is, and an advance it already made is an OK
+        /// > that changes nothing.
+        ///
+        /// - Parameters:
+        ///   - request: A request containing a single `Flipcash_Messaging_V1_BatchAdvancePointerRequest` message.
+        ///   - serializer: A serializer for `Flipcash_Messaging_V1_BatchAdvancePointerRequest` messages.
+        ///   - deserializer: A deserializer for `Flipcash_Messaging_V1_BatchAdvancePointerResponse` messages.
+        ///   - options: Options to apply to this RPC.
+        ///   - handleResponse: A closure which handles the response, the result of which is
+        ///       returned to the caller. Returning from the closure will cancel the RPC if it
+        ///       hasn't already finished.
+        /// - Returns: The result of `handleResponse`.
+        public func batchAdvancePointer<Result>(
+            request: GRPCCore.ClientRequest<Flipcash_Messaging_V1_BatchAdvancePointerRequest>,
+            serializer: some GRPCCore.MessageSerializer<Flipcash_Messaging_V1_BatchAdvancePointerRequest>,
+            deserializer: some GRPCCore.MessageDeserializer<Flipcash_Messaging_V1_BatchAdvancePointerResponse>,
+            options: GRPCCore.CallOptions = .defaults,
+            onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Flipcash_Messaging_V1_BatchAdvancePointerResponse>) async throws -> Result = { response in
+                try response.message
+            }
+        ) async throws -> Result where Result: Sendable {
+            try await self.client.unary(
+                request: request,
+                descriptor: Flipcash_Messaging_V1_Messaging.Method.BatchAdvancePointer.descriptor,
+                serializer: serializer,
+                deserializer: deserializer,
+                options: options,
+                onResponse: handleResponse
+            )
+        }
+
         /// Call the "NotifyIsTyping" method.
         ///
         /// > Source IDL Documentation:
@@ -1553,6 +1645,46 @@ extension Flipcash_Messaging_V1_Messaging.ClientProtocol {
             request: request,
             serializer: GRPCProtobuf.ProtobufSerializer<Flipcash_Messaging_V1_AdvancePointerRequest>(),
             deserializer: GRPCProtobuf.ProtobufDeserializer<Flipcash_Messaging_V1_AdvancePointerResponse>(),
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "BatchAdvancePointer" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > BatchAdvancePointer advances many of the caller's pointers, across any
+    /// > number of chats, in one call: for example the DELIVERED pointers of every
+    /// > chat a sync brought new messages to, or the READ pointers of a "mark all
+    /// > as read". Each advance is an AdvancePointer, with its checks, its result
+    /// > and its pointer update, answered on its own: one advance being DENIED or
+    /// > MESSAGE_NOT_FOUND leaves the others as they would be in a call of their
+    /// > own.
+    /// > 
+    /// > The advances are independent and not atomic. A call that fails with an
+    /// > error may have made some of them; pointers only move forward, so the
+    /// > call is safe to retry as is, and an advance it already made is an OK
+    /// > that changes nothing.
+    ///
+    /// - Parameters:
+    ///   - request: A request containing a single `Flipcash_Messaging_V1_BatchAdvancePointerRequest` message.
+    ///   - options: Options to apply to this RPC.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func batchAdvancePointer<Result>(
+        request: GRPCCore.ClientRequest<Flipcash_Messaging_V1_BatchAdvancePointerRequest>,
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Flipcash_Messaging_V1_BatchAdvancePointerResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        try await self.batchAdvancePointer(
+            request: request,
+            serializer: GRPCProtobuf.ProtobufSerializer<Flipcash_Messaging_V1_BatchAdvancePointerRequest>(),
+            deserializer: GRPCProtobuf.ProtobufDeserializer<Flipcash_Messaging_V1_BatchAdvancePointerResponse>(),
             options: options,
             onResponse: handleResponse
         )
@@ -2067,6 +2199,50 @@ extension Flipcash_Messaging_V1_Messaging.ClientProtocol {
             metadata: metadata
         )
         return try await self.advancePointer(
+            request: request,
+            options: options,
+            onResponse: handleResponse
+        )
+    }
+
+    /// Call the "BatchAdvancePointer" method.
+    ///
+    /// > Source IDL Documentation:
+    /// >
+    /// > BatchAdvancePointer advances many of the caller's pointers, across any
+    /// > number of chats, in one call: for example the DELIVERED pointers of every
+    /// > chat a sync brought new messages to, or the READ pointers of a "mark all
+    /// > as read". Each advance is an AdvancePointer, with its checks, its result
+    /// > and its pointer update, answered on its own: one advance being DENIED or
+    /// > MESSAGE_NOT_FOUND leaves the others as they would be in a call of their
+    /// > own.
+    /// > 
+    /// > The advances are independent and not atomic. A call that fails with an
+    /// > error may have made some of them; pointers only move forward, so the
+    /// > call is safe to retry as is, and an advance it already made is an OK
+    /// > that changes nothing.
+    ///
+    /// - Parameters:
+    ///   - message: request message to send.
+    ///   - metadata: Additional metadata to send, defaults to empty.
+    ///   - options: Options to apply to this RPC, defaults to `.defaults`.
+    ///   - handleResponse: A closure which handles the response, the result of which is
+    ///       returned to the caller. Returning from the closure will cancel the RPC if it
+    ///       hasn't already finished.
+    /// - Returns: The result of `handleResponse`.
+    public func batchAdvancePointer<Result>(
+        _ message: Flipcash_Messaging_V1_BatchAdvancePointerRequest,
+        metadata: GRPCCore.Metadata = [:],
+        options: GRPCCore.CallOptions = .defaults,
+        onResponse handleResponse: @Sendable @escaping (GRPCCore.ClientResponse<Flipcash_Messaging_V1_BatchAdvancePointerResponse>) async throws -> Result = { response in
+            try response.message
+        }
+    ) async throws -> Result where Result: Sendable {
+        let request = GRPCCore.ClientRequest<Flipcash_Messaging_V1_BatchAdvancePointerRequest>(
+            message: message,
+            metadata: metadata
+        )
+        return try await self.batchAdvancePointer(
             request: request,
             options: options,
             onResponse: handleResponse
