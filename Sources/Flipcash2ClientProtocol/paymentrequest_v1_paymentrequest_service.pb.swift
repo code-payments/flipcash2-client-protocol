@@ -53,6 +53,18 @@ public struct Flipcash_Paymentrequest_V1_CreatePaymentRequestRequest: Sendable {
     set {kind = .groupChat(newValue)}
   }
 
+  /// A request in a DM: a collection the other member may pay once. The
+  /// caller must be a member of the DM, and the DM must already exist:
+  /// a request never opens a DM. Its text, when set, must be encrypted
+  /// under X25519_XCHACHA20POLY1305 (see EncryptedPaymentRequestText).
+  public var dm: Flipcash_Paymentrequest_V1_DmPaymentRequest {
+    get {
+      if case .dm(let v)? = kind {return v}
+      return Flipcash_Paymentrequest_V1_DmPaymentRequest()
+    }
+    set {kind = .dm(newValue)}
+  }
+
   public var auth: Flipcash_Common_V1_Auth {
     get {return _auth ?? Flipcash_Common_V1_Auth()}
     set {_auth = newValue}
@@ -72,6 +84,11 @@ public struct Flipcash_Paymentrequest_V1_CreatePaymentRequestRequest: Sendable {
     /// split's shares; that share is created paid (Paid.Creator),
     /// and at least one share must name someone else.
     case groupChat(Flipcash_Paymentrequest_V1_GroupChatPaymentRequest)
+    /// A request in a DM: a collection the other member may pay once. The
+    /// caller must be a member of the DM, and the DM must already exist:
+    /// a request never opens a DM. Its text, when set, must be encrypted
+    /// under X25519_XCHACHA20POLY1305 (see EncryptedPaymentRequestText).
+    case dm(Flipcash_Paymentrequest_V1_DmPaymentRequest)
 
   }
 
@@ -111,16 +128,22 @@ public struct Flipcash_Paymentrequest_V1_CreatePaymentRequestResponse: Sendable 
     case ok // = 0
 
     /// The caller is not a member of the chat, or does not satisfy its
-    /// speaker rules.
+    /// speaker rules. For a DM request: the caller is not a member of the
+    /// DM, the DM is the Flipcash team account's, or the DM does not
+    /// exist.
     case denied // = 1
 
-    /// The chat a group chat request names is a DM.
+    /// The chat does not fit the kind: the `group_chat` kind names a DM,
+    /// or the `dm` kind names a group.
     case chatNotSupported // = 2
 
-    /// The text is encrypted and the chat is not a private group.
+    /// The text is encrypted and the chat is a group that is not private,
+    /// or the text is encrypted under a scheme the chat does not take: a
+    /// private group's under X25519_XCHACHA20POLY1305, or a DM's under
+    /// CHAT_KEY_XCHACHA20POLY1305.
     case encryptionNotAllowed // = 3
 
-    /// The chat is a private group and the text is set but not
+    /// The chat is a private group or a DM and the text is set but not
     /// encrypted. A request with no text is never refused for this.
     case encryptionRequired // = 4
 
@@ -350,8 +373,9 @@ public struct Flipcash_Paymentrequest_V1_GetChatPaymentRequestsRequest: Sendable
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The group chat whose requests to page: every request whose
-  /// GroupChatPaymentRequest.chat_id is this chat.
+  /// The chat whose requests to page, a group chat or a DM: every request
+  /// whose GroupChatPaymentRequest.chat_id or DmPaymentRequest.chat_id is
+  /// this chat.
   public var chatID: Flipcash_Common_V1_ChatId {
     get {return _chatID ?? Flipcash_Common_V1_ChatId()}
     set {_chatID = newValue}
@@ -490,7 +514,8 @@ public struct Flipcash_Paymentrequest_V1_GetChatPaymentRequestsResponse: Sendabl
     public typealias RawValue = Int
     case ok // = 0
 
-    /// The caller cannot read the chat in full, or the chat is a DM.
+    /// The caller cannot read the chat in full: for a DM, the caller is
+    /// not one of its two members.
     case denied // = 1
 
     /// The chat doesn't exist.
@@ -1073,7 +1098,7 @@ fileprivate let _protobuf_package = "flipcash.paymentrequest.v1"
 
 extension Flipcash_Paymentrequest_V1_CreatePaymentRequestRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".CreatePaymentRequestRequest"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}idempotency_key\0\u{3}group_chat\0\u{2}\u{8}auth\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}idempotency_key\0\u{3}group_chat\0\u{1}dm\0\u{2}\u{7}auth\0")
 
   public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
     while let fieldNumber = try decoder.nextFieldNumber() {
@@ -1095,6 +1120,19 @@ extension Flipcash_Paymentrequest_V1_CreatePaymentRequestRequest: SwiftProtobuf.
           self.kind = .groupChat(v)
         }
       }()
+      case 3: try {
+        var v: Flipcash_Paymentrequest_V1_DmPaymentRequest?
+        var hadOneofValue = false
+        if let current = self.kind {
+          hadOneofValue = true
+          if case .dm(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.kind = .dm(v)
+        }
+      }()
       case 10: try { try decoder.decodeSingularMessageField(value: &self._auth) }()
       default: break
       }
@@ -1109,9 +1147,17 @@ extension Flipcash_Paymentrequest_V1_CreatePaymentRequestRequest: SwiftProtobuf.
     try { if let v = self._idempotencyKey {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
     } }()
-    try { if case .groupChat(let v)? = self.kind {
+    switch self.kind {
+    case .groupChat?: try {
+      guard case .groupChat(let v)? = self.kind else { preconditionFailure() }
       try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
-    } }()
+    }()
+    case .dm?: try {
+      guard case .dm(let v)? = self.kind else { preconditionFailure() }
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 3)
+    }()
+    case nil: break
+    }
     try { if let v = self._auth {
       try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
     } }()

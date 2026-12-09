@@ -2,7 +2,7 @@
 
 public enum Flipcash2ContractInfo {
     public static let version = "0.31.0-dev"
-    public static let protoCommit = "7c3c8eb6a8953a1513a4d0d6c88735b385eea1ab"
+    public static let protoCommit = "b8ef590f7080a8335a06f09504c8f6071ff9f2d4"
 
     public static var isLocal: Bool { protoCommit == localSentinel }
 

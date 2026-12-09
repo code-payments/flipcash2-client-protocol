@@ -569,8 +569,9 @@ public struct Flipcash_Messaging_V1_CashContent: Sendable {
   /// contributes to a collection, with a payment (see
   /// intent.v1.ChatMetadata.RequestedPayment), so clients render it
   /// against the request; such a message is from the payer, with the
-  /// request's creator as its single_receiver. Unset on every other cash
-  /// message.
+  /// request's creator as its single_receiver, and is posted in the
+  /// request's chat, a group or a DM. In a DM it carries no return offer
+  /// (see payment_return). Unset on every other cash message.
   public var paymentRequestID: Flipcash_Paymentrequest_V1_PaymentRequestId {
     get {return _paymentRequestID ?? Flipcash_Paymentrequest_V1_PaymentRequestId()}
     set {_paymentRequestID = newValue}
@@ -1118,10 +1119,12 @@ public struct Flipcash_Messaging_V1_PollWidget: Sendable {
 /// request was created for, whatever the request's status; otherwise the send
 /// is DENIED.
 ///
-/// In a private group, it is sent inside EncryptedContent, so the server cannot
-/// check any of this. Clients render the widget as unsupported if the request's
-/// chat (GroupChatPaymentRequest.chat_id) is not the chat the message is in, or
-/// the request's creator is not the message's sender.
+/// In a private group or a DM, it is sent inside EncryptedContent, like
+/// everything else there, so the server cannot check any of this; a DM takes
+/// no plain WidgetContent. Clients render the widget as unsupported if the
+/// request's chat (GroupChatPaymentRequest.chat_id or DmPaymentRequest.chat_id)
+/// is not the chat the message is in, or the request's creator is not the
+/// message's sender.
 public struct Flipcash_Messaging_V1_PaymentRequestWidget: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -1199,6 +1202,8 @@ public struct Flipcash_Messaging_V1_DeletedContent: Sendable {
 ///    described under "Media" below
 ///  - MediaContent, as described under "Media" below
 ///  - ReplyContent, whose own content is a TextContent or a MediaContent
+///  - WidgetContent carrying a PaymentRequestWidget, in a DM or a private
+///    group alike (see PaymentRequestWidget)
 /// The server cannot enforce this, nor anything TextContent says of its link
 /// previews: a recipient applies those rules itself after decrypting, and
 /// renders a preview that breaks one as unsupported. A client that decrypts

@@ -8,6 +8,34 @@ called out explicitly even when nothing else did.
 release notes, so a version with no entry here does not release. Write the entry in the same PR that
 syncs the contract, while the diff is still in front of you.
 
+## 0.32.0
+
+Synced to [`flipcash2-protobuf-api@b8ef590f`](https://github.com/code-payments/flipcash2-protobuf-api/commit/b8ef590f7080a8335a06f09504c8f6071ff9f2d4),
+picking up [#179](https://github.com/code-payments/flipcash2-protobuf-api/pull/179).
+
+Payment requests can now be made in a DM, as a collection only. Nothing existing was removed or
+renumbered, and the upgrade needs no code change, but a client that does not know the new arms
+renders a DM request as unsupported.
+
+### Added
+
+- `DmPaymentRequest` (`chat_id`, plus a `type` oneof holding a `Collection`). It is a new arm of
+  `PaymentRequestMetadata.kind` (`dm = 11`) and of `CreatePaymentRequestRequest.kind` (`dm = 3`).
+  The other member of the DM is the only one who can pay it, once; it stays OPEN after that.
+- `EncryptedPaymentRequestText.Scheme.X25519_XCHACHA20POLY1305 = 2`, appended after
+  `CHAT_KEY_XCHACHA20POLY1305 = 1`, and now accepted by validation. A DM request's text, when set,
+  must use it, and plaintext text in a DM is refused. A private group still takes only scheme 1.
+- `CreatePaymentRequest` reuses existing results for the DM cases, with no new codes: `DENIED` (the
+  caller is not a member, the DM is the team account's, or the DM does not exist, since a request
+  never opens a DM), `CHAT_NOT_SUPPORTED` (the kind and the chat do not match), and
+  `ENCRYPTION_NOT_ALLOWED` / `ENCRYPTION_REQUIRED` (the text's scheme or plaintext does not fit the chat).
+- `GetChatPaymentRequests` now accepts a DM and lists its requests to its two members.
+
+### Changed
+
+- Comments in the messaging, intent and activity models now say a payment request's cash and widget
+  messages can live in a DM. A DM request's payment carries no return offer.
+
 ## 0.31.0
 
 Synced to [`flipcash2-protobuf-api@7c3c8eb6`](https://github.com/code-payments/flipcash2-protobuf-api/commit/7c3c8eb6a8953a1513a4d0d6c88735b385eea1ab),

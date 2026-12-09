@@ -144,12 +144,12 @@ public struct Flipcash_Paymentrequest_V1_IdempotencyKey: Sendable {
 /// changes it made at its version. Clients refetch a request to reconcile any
 /// update they missed, for example when they show its widget.
 ///
-/// Requests are layered. The first layer is where the request lives: today a
-/// group chat (GroupChatPaymentRequest). Within it, the second layer is the
-/// type of request: a split (Split) or a collection (Collection). Kinds and
-/// types added later each
-/// get a new arm; a client renders a request whose arm it does not know as
-/// unsupported.
+/// Requests are layered. The first layer is where the request lives: a group
+/// chat (GroupChatPaymentRequest) or a DM (DmPaymentRequest). Within it, the
+/// second layer is the type of request: in a group chat, a split (Split) or a
+/// collection (Collection); in a DM, a collection alone. Kinds and types added
+/// later each get a new arm; a client renders a request whose arm it does not
+/// know as unsupported.
 public struct Flipcash_Paymentrequest_V1_PaymentRequestMetadata: @unchecked Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -241,12 +241,23 @@ public struct Flipcash_Paymentrequest_V1_PaymentRequestMetadata: @unchecked Send
     set {_uniqueStorage()._kind = .groupChat(newValue)}
   }
 
+  /// A request made in a DM.
+  public var dm: Flipcash_Paymentrequest_V1_DmPaymentRequest {
+    get {
+      if case .dm(let v)? = _storage._kind {return v}
+      return Flipcash_Paymentrequest_V1_DmPaymentRequest()
+    }
+    set {_uniqueStorage()._kind = .dm(newValue)}
+  }
+
   public var unknownFields = SwiftProtobuf.UnknownStorage()
 
   /// What the request is and where it was made.
   public enum OneOf_Kind: Equatable, Sendable {
     /// A request made in a group chat.
     case groupChat(Flipcash_Paymentrequest_V1_GroupChatPaymentRequest)
+    /// A request made in a DM.
+    case dm(Flipcash_Paymentrequest_V1_DmPaymentRequest)
 
   }
 
@@ -308,6 +319,60 @@ public struct Flipcash_Paymentrequest_V1_GroupChatPaymentRequest: Sendable {
     /// Named members each owe the creator a share.
     case split(Flipcash_Paymentrequest_V1_Split)
     /// Any member may pay the creator a fixed amount, once.
+    case collection(Flipcash_Paymentrequest_V1_Collection)
+
+  }
+
+  public init() {}
+
+  fileprivate var _chatID: Flipcash_Common_V1_ChatId? = nil
+}
+
+/// DmPaymentRequest is a payment request made in a DM. It is shown in that DM
+/// as a message carrying a messaging.v1.PaymentRequestWidget, sent inside
+/// messaging.v1.EncryptedContent, and who may see or act on it is decided by
+/// the DM: only its two members.
+///
+/// A DM request is a collection alone: a fixed amount that the other member of
+/// the DM, the only one who can pay it, may pay once. Like any collection it
+/// has no target and is never COMPLETED: it stays OPEN after that payment,
+/// until the creator closes it or it reaches its ends_at, if it has one, and
+/// clients show it paid from PaymentRequestMetadata.payer_summary.
+public struct Flipcash_Paymentrequest_V1_DmPaymentRequest: Sendable {
+  // SwiftProtobuf.Message conformance is added in an extension below. See the
+  // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
+  // methods supported on all messages.
+
+  /// The DM the request was created for. Only its two members can see the
+  /// request: the creator, and the other member, who alone can pay it.
+  /// Clients render a PaymentRequestWidget whose request belongs to a
+  /// different chat than the message carrying it as unsupported.
+  public var chatID: Flipcash_Common_V1_ChatId {
+    get {return _chatID ?? Flipcash_Common_V1_ChatId()}
+    set {_chatID = newValue}
+  }
+  /// Returns true if `chatID` has been explicitly set.
+  public var hasChatID: Bool {return self._chatID != nil}
+  /// Clears the value of `chatID`. Subsequent reads from it will return its default value.
+  public mutating func clearChatID() {self._chatID = nil}
+
+  /// The type of request. A collection alone, for now.
+  public var type: Flipcash_Paymentrequest_V1_DmPaymentRequest.OneOf_Type? = nil
+
+  /// The other member may pay the creator a fixed amount, once.
+  public var collection: Flipcash_Paymentrequest_V1_Collection {
+    get {
+      if case .collection(let v)? = type {return v}
+      return Flipcash_Paymentrequest_V1_Collection()
+    }
+    set {type = .collection(newValue)}
+  }
+
+  public var unknownFields = SwiftProtobuf.UnknownStorage()
+
+  /// The type of request. A collection alone, for now.
+  public enum OneOf_Type: Equatable, Sendable {
+    /// The other member may pay the creator a fixed amount, once.
     case collection(Flipcash_Paymentrequest_V1_Collection)
 
   }
@@ -423,7 +488,12 @@ public struct Flipcash_Paymentrequest_V1_Split: Sendable {
 /// the creator closes it, and is not listed while OPEN (see
 /// PaymentRequest.GetChatPaymentRequests).
 ///
-/// The title and description, both optional, are in `text`, as for a Split.
+/// A collection is made in a group chat (GroupChatPaymentRequest) or in a DM
+/// (DmPaymentRequest), and works the same in both. In a DM, the other member is
+/// the only member who may contribute.
+///
+/// The title and description, both optional, are in `text`: plaintext in a
+/// group that is not private, and encrypted in a private group or a DM.
 /// Everything else is plaintext everywhere, because the server checks each
 /// payment against payment_amount.
 public struct Flipcash_Paymentrequest_V1_Collection: Sendable {
@@ -444,8 +514,8 @@ public struct Flipcash_Paymentrequest_V1_Collection: Sendable {
     set {text = .plaintext(newValue)}
   }
 
-  /// Set in a private group. Not moderated, since the server cannot
-  /// read it.
+  /// Set in a private group or a DM. Not moderated, since the server
+  /// cannot read it.
   public var encrypted: Flipcash_Paymentrequest_V1_EncryptedPaymentRequestText {
     get {
       if case .encrypted(let v)? = text {return v}
@@ -499,8 +569,8 @@ public struct Flipcash_Paymentrequest_V1_Collection: Sendable {
   public enum OneOf_Text: Equatable, Sendable {
     /// Set in a group that is not private, and moderated.
     case plaintext(Flipcash_Paymentrequest_V1_PaymentRequestText)
-    /// Set in a private group. Not moderated, since the server cannot
-    /// read it.
+    /// Set in a private group or a DM. Not moderated, since the server
+    /// cannot read it.
     case encrypted(Flipcash_Paymentrequest_V1_EncryptedPaymentRequestText)
 
   }
@@ -555,17 +625,26 @@ public struct Flipcash_Paymentrequest_V1_PaymentRequestText: Sendable {
   public init() {}
 }
 
-/// EncryptedPaymentRequestText is a private group's PaymentRequestText,
-/// encrypted with the chat key every member holds. The server stores it as-is
-/// and cannot read it.
+/// EncryptedPaymentRequestText is the PaymentRequestText of a request in a
+/// private group or a DM, encrypted with the chat's key, which only its members
+/// hold. The server stores it as-is and cannot read it, so it is never
+/// moderated. The scheme is the chat's: a private group's request text uses
+/// CHAT_KEY_XCHACHA20POLY1305, and a DM's uses X25519_XCHACHA20POLY1305. Each
+/// is refused in the other kind of chat, and a DM request's text, when set,
+/// must be encrypted: plaintext text in a DM is refused.
 ///
-/// For scheme CHAT_KEY_XCHACHA20POLY1305, the creator encrypts with
-/// XChaCha20-Poly1305, as for messaging.v1.EncryptedContent but with its own
-/// aad:
+/// For either scheme, the creator encrypts with XChaCha20-Poly1305, as for
+/// messaging.v1.EncryptedContent but with its own aad. For scheme
+/// CHAT_KEY_XCHACHA20POLY1305 (a private group's):
 ///   key       = the group's chat key
 ///   nonce     = 24 fresh random bytes, set in `nonce` below
 ///   plaintext = the serialized PaymentRequestText
 ///   aad       = "flipcash-group-payment-request-e2ee-v1" || chat_id || creator_id
+/// For scheme X25519_XCHACHA20POLY1305 (a DM's):
+///   key       = the DM chat key (messaging.v1.EncryptedContent, DMs, step 3)
+///   nonce     = 24 fresh random bytes, set in `nonce` below
+///   plaintext = the serialized PaymentRequestText
+///   aad       = "flipcash-dm-payment-request-e2ee-v1" || chat_id || creator_id
 /// chat_id is the raw bytes of common.v1.ChatId.value for the request's chat,
 /// and creator_id is the raw bytes of common.v1.UserId.value for
 /// PaymentRequestMetadata.creator. Never reuse a nonce, and do not substitute a
@@ -573,9 +652,10 @@ public struct Flipcash_Paymentrequest_V1_PaymentRequestText: Sendable {
 ///
 /// A member decrypts with the chat key and the same aad, so the server cannot
 /// move the text to another chat or attribute it to another creator, and the
-/// distinct prefix keeps payment request text, poll text and message content
-/// from being swapped for each other. The request ID is not bound, since the
-/// server assigns it after the text is encrypted.
+/// distinct prefixes keep payment request text, poll text and message content,
+/// and a group's text and a DM's, from being swapped for each other. The
+/// request ID is not bound, since the server assigns it after the text is
+/// encrypted.
 public struct Flipcash_Paymentrequest_V1_EncryptedPaymentRequestText: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
@@ -604,6 +684,10 @@ public struct Flipcash_Paymentrequest_V1_EncryptedPaymentRequestText: Sendable {
 
     /// The private group's chat key.
     case chatKeyXchacha20Poly1305 // = 1
+
+    /// The DM's chat key, which the two members derive from each other's
+    /// public keys (see messaging.v1.EncryptedContent, DMs).
+    case x25519Xchacha20Poly1305 // = 2
     case UNRECOGNIZED(Int)
 
     public init() {
@@ -614,6 +698,7 @@ public struct Flipcash_Paymentrequest_V1_EncryptedPaymentRequestText: Sendable {
       switch rawValue {
       case 0: self = .unknown
       case 1: self = .chatKeyXchacha20Poly1305
+      case 2: self = .x25519Xchacha20Poly1305
       default: self = .UNRECOGNIZED(rawValue)
       }
     }
@@ -622,6 +707,7 @@ public struct Flipcash_Paymentrequest_V1_EncryptedPaymentRequestText: Sendable {
       switch self {
       case .unknown: return 0
       case .chatKeyXchacha20Poly1305: return 1
+      case .x25519Xchacha20Poly1305: return 2
       case .UNRECOGNIZED(let i): return i
       }
     }
@@ -630,6 +716,7 @@ public struct Flipcash_Paymentrequest_V1_EncryptedPaymentRequestText: Sendable {
     public static let allCases: [Flipcash_Paymentrequest_V1_EncryptedPaymentRequestText.Scheme] = [
       .unknown,
       .chatKeyXchacha20Poly1305,
+      .x25519Xchacha20Poly1305,
     ]
 
   }
@@ -1282,7 +1369,7 @@ extension Flipcash_Paymentrequest_V1_IdempotencyKey: SwiftProtobuf.Message, Swif
 
 extension Flipcash_Paymentrequest_V1_PaymentRequestMetadata: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
   public static let protoMessageName: String = _protobuf_package + ".PaymentRequestMetadata"
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payment_request_id\0\u{1}creator\0\u{3}created_at\0\u{1}status\0\u{3}closed_at\0\u{1}version\0\u{3}payer_summary\0\u{4}\u{3}group_chat\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}payment_request_id\0\u{1}creator\0\u{3}created_at\0\u{1}status\0\u{3}closed_at\0\u{1}version\0\u{3}payer_summary\0\u{4}\u{3}group_chat\0\u{1}dm\0")
 
   fileprivate class _StorageClass {
     var _paymentRequestID: Flipcash_Paymentrequest_V1_PaymentRequestId? = nil
@@ -1349,6 +1436,19 @@ extension Flipcash_Paymentrequest_V1_PaymentRequestMetadata: SwiftProtobuf.Messa
             _storage._kind = .groupChat(v)
           }
         }()
+        case 11: try {
+          var v: Flipcash_Paymentrequest_V1_DmPaymentRequest?
+          var hadOneofValue = false
+          if let current = _storage._kind {
+            hadOneofValue = true
+            if case .dm(let m) = current {v = m}
+          }
+          try decoder.decodeSingularMessageField(value: &v)
+          if let v = v {
+            if hadOneofValue {try decoder.handleConflictingOneOf()}
+            _storage._kind = .dm(v)
+          }
+        }()
         default: break
         }
       }
@@ -1382,9 +1482,17 @@ extension Flipcash_Paymentrequest_V1_PaymentRequestMetadata: SwiftProtobuf.Messa
       try { if let v = _storage._payerSummary {
         try visitor.visitSingularMessageField(value: v, fieldNumber: 7)
       } }()
-      try { if case .groupChat(let v)? = _storage._kind {
+      switch _storage._kind {
+      case .groupChat?: try {
+        guard case .groupChat(let v)? = _storage._kind else { preconditionFailure() }
         try visitor.visitSingularMessageField(value: v, fieldNumber: 10)
-      } }()
+      }()
+      case .dm?: try {
+        guard case .dm(let v)? = _storage._kind else { preconditionFailure() }
+        try visitor.visitSingularMessageField(value: v, fieldNumber: 11)
+      }()
+      case nil: break
+      }
     }
     try unknownFields.traverse(visitor: &visitor)
   }
@@ -1476,6 +1584,57 @@ extension Flipcash_Paymentrequest_V1_GroupChatPaymentRequest: SwiftProtobuf.Mess
   }
 
   public static func ==(lhs: Flipcash_Paymentrequest_V1_GroupChatPaymentRequest, rhs: Flipcash_Paymentrequest_V1_GroupChatPaymentRequest) -> Bool {
+    if lhs._chatID != rhs._chatID {return false}
+    if lhs.type != rhs.type {return false}
+    if lhs.unknownFields != rhs.unknownFields {return false}
+    return true
+  }
+}
+
+extension Flipcash_Paymentrequest_V1_DmPaymentRequest: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
+  public static let protoMessageName: String = _protobuf_package + ".DmPaymentRequest"
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{3}chat_id\0\u{1}collection\0")
+
+  public mutating func decodeMessage<D: SwiftProtobuf.Decoder>(decoder: inout D) throws {
+    while let fieldNumber = try decoder.nextFieldNumber() {
+      // The use of inline closures is to circumvent an issue where the compiler
+      // allocates stack space for every case branch when no optimizations are
+      // enabled. https://github.com/apple/swift-protobuf/issues/1034
+      switch fieldNumber {
+      case 1: try { try decoder.decodeSingularMessageField(value: &self._chatID) }()
+      case 2: try {
+        var v: Flipcash_Paymentrequest_V1_Collection?
+        var hadOneofValue = false
+        if let current = self.type {
+          hadOneofValue = true
+          if case .collection(let m) = current {v = m}
+        }
+        try decoder.decodeSingularMessageField(value: &v)
+        if let v = v {
+          if hadOneofValue {try decoder.handleConflictingOneOf()}
+          self.type = .collection(v)
+        }
+      }()
+      default: break
+      }
+    }
+  }
+
+  public func traverse<V: SwiftProtobuf.Visitor>(visitor: inout V) throws {
+    // The use of inline closures is to circumvent an issue where the compiler
+    // allocates stack space for every if/case branch local when no optimizations
+    // are enabled. https://github.com/apple/swift-protobuf/issues/1034 and
+    // https://github.com/apple/swift-protobuf/issues/1182
+    try { if let v = self._chatID {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 1)
+    } }()
+    try { if case .collection(let v)? = self.type {
+      try visitor.visitSingularMessageField(value: v, fieldNumber: 2)
+    } }()
+    try unknownFields.traverse(visitor: &visitor)
+  }
+
+  public static func ==(lhs: Flipcash_Paymentrequest_V1_DmPaymentRequest, rhs: Flipcash_Paymentrequest_V1_DmPaymentRequest) -> Bool {
     if lhs._chatID != rhs._chatID {return false}
     if lhs.type != rhs.type {return false}
     if lhs.unknownFields != rhs.unknownFields {return false}
@@ -1765,7 +1924,7 @@ extension Flipcash_Paymentrequest_V1_EncryptedPaymentRequestText: SwiftProtobuf.
 }
 
 extension Flipcash_Paymentrequest_V1_EncryptedPaymentRequestText.Scheme: SwiftProtobuf._ProtoNameProviding {
-  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0UNKNOWN\0\u{1}CHAT_KEY_XCHACHA20POLY1305\0")
+  public static let _protobuf_nameMap = SwiftProtobuf._NameMap(bytecode: "\0\u{2}\0UNKNOWN\0\u{1}CHAT_KEY_XCHACHA20POLY1305\0\u{1}X25519_XCHACHA20POLY1305\0")
 }
 
 extension Flipcash_Paymentrequest_V1_Share: SwiftProtobuf.Message, SwiftProtobuf._MessageImplementationBase, SwiftProtobuf._ProtoNameProviding {
