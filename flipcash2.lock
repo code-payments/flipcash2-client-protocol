@@ -1,4 +1,4 @@
 # Pinned upstream contract. Regenerate with scripts/sync-protos.sh <sha>.
 upstream: code-payments/flipcash2-protobuf-api
-commit: 7c3c8eb6a8953a1513a4d0d6c88735b385eea1ab
-subject: Add the BatchAdvancePointer RPC (#177)
+commit: b8ef590f7080a8335a06f09504c8f6071ff9f2d4
+subject: feat(paymentrequest): add Collection payment requests in DMs (#179)

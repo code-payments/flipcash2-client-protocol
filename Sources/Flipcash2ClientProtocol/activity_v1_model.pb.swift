@@ -553,13 +553,13 @@ public struct Flipcash_Activity_V1_BoostedReaction: Sendable {
 /// intent.v1.ChatMetadata.RequestedPayment). It is
 /// what the payment was for when it was made and is not kept up to date: the
 /// request may since have been closed or expired, and the viewer may no longer
-/// be a member of its group, in which case fetching the request is denied.
+/// be a member of its chat, in which case fetching the request is denied.
 public struct Flipcash_Activity_V1_RequestedPayment: Sendable {
   // SwiftProtobuf.Message conformance is added in an extension below. See the
   // `Message` and `Message+*Additions` files in the SwiftProtobuf library for
   // methods supported on all messages.
 
-  /// The group chat the payment request is in.
+  /// The chat, a group or a DM, the payment request is in.
   public var chatID: Flipcash_Common_V1_ChatId {
     get {return _chatID ?? Flipcash_Common_V1_ChatId()}
     set {_chatID = newValue}
