@@ -32,30 +32,34 @@ jobs:
           fi
           echo "Pinned at $(awk '/^commit:/ {print $2}' flipcash2.lock)."
 
-  kotlin:
-    name: Kotlin codegen
+  # The Kotlin build is three lanes that run in parallel. Together they run every task the
+  # single `./gradlew build` + `publishToMavenLocal` job ran; `Kotlin codegen` below is the
+  # one check that reports all three.
+  #
+  # The wire module's jvmTest uses the root protobuf-java jar, so the wire lane rebuilds the
+  # root project's jar as a prerequisite; the root lane is what runs the root tests.
+
+  kotlin-root:
+    name: Kotlin codegen (root)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-
-      - name: Validate Gradle wrapper
-        uses: gradle/actions/wrapper-validation@v4
 
       - uses: actions/setup-java@v4
         with:
           java-version: '21'
           distribution: 'corretto'
-          cache: 'gradle'
 
-      # `build` runs protoc and compiles the result, which is the whole contract of this
-      # repo: if generated code does not compile, the published JAR is broken.
+      # Read-write on main, read-only on pull requests. Also validates the Gradle wrapper.
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: true
+
+      # The root project is the protobuf-java artifact: `build` runs protoc and compiles the
+      # result, which is the whole contract of this repo: if generated code does not compile,
+      # the published JAR is broken.
       - name: Generate and compile
-        run: ./gradlew build
-
-      # Catches a missing POM field or an unbuildable sources/javadoc jar here rather than
-      # on the Central upload, where the failure costs a burnt version number.
-      - name: Verify the publishable artifacts assemble
-        run: ./gradlew publishToMavenLocal
+        run: ./gradlew :build
 
       - name: Check the contract metadata matches the lock file
         run: |
@@ -75,6 +79,113 @@ jobs:
           for d in "$out"/*/; do
             echo "| $(basename "$d") | $(find "$d" -type f | wc -l | tr -d ' ') |" >> "$GITHUB_STEP_SUMMARY"
           done
+
+  # Wire messages for Kotlin Multiplatform: the jvm, android and js targets, and the
+  # metadata that spans them. The iOS targets are in the next job.
+  kotlin-wire:
+    name: Kotlin codegen (wire jvm, android, js)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'corretto'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: true
+
+      - name: Generate, compile and test the jvm, android and js targets
+        run: >
+          ./gradlew
+          :flipcash2-client-protocol-wire:jvmJar
+          :flipcash2-client-protocol-wire:jvmTest
+          :flipcash2-client-protocol-wire:assembleAndroidMain
+          :flipcash2-client-protocol-wire:jsJar
+          :flipcash2-client-protocol-wire:jsTest
+          :flipcash2-client-protocol-wire:allMetadataJar
+
+      # Catches a missing POM field or an unbuildable sources/javadoc jar here rather than
+      # on the Central upload, where the failure costs a burnt version number.
+      # The root artifact and the wire module's jvm, android, js and multiplatform
+      # publications. The two iOS publications are published by the iOS job, so no
+      # publication is built twice and this job never downloads Kotlin/Native.
+      - name: Verify the publishable artifacts assemble
+        run: >
+          ./gradlew
+          :publishToMavenLocal
+          :flipcash2-client-protocol-wire:publishJvmPublicationToMavenLocal
+          :flipcash2-client-protocol-wire:publishAndroidPublicationToMavenLocal
+          :flipcash2-client-protocol-wire:publishJsPublicationToMavenLocal
+          :flipcash2-client-protocol-wire:publishKotlinMultiplatformPublicationToMavenLocal
+
+  # Kotlin/Native compiles the wire module for iOS. The ~/.konan cache holds the compiler
+  # distribution, which is otherwise downloaded on every run. Its key is the hash of the root
+  # build script, which pins the Kotlin version.
+  kotlin-ios:
+    name: Kotlin codegen (wire iOS)
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'corretto'
+
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          validate-wrappers: true
+
+      # Restored on every run, saved only from main on a miss, so pull requests never write
+      # the cache and there is no restore-keys fallback to accumulate old toolchains.
+      - name: Restore the Kotlin/Native distribution
+        id: konan
+        uses: actions/cache/restore@v4
+        with:
+          path: ~/.konan
+          key: konan-${{ runner.os }}-${{ hashFiles('build.gradle.kts') }}
+
+      - name: Compile and test the iOS targets
+        run: >
+          ./gradlew
+          :flipcash2-client-protocol-wire:compileKotlinIosArm64
+          :flipcash2-client-protocol-wire:compileKotlinIosSimulatorArm64
+          :flipcash2-client-protocol-wire:compileTestKotlinIosArm64
+          :flipcash2-client-protocol-wire:compileTestKotlinIosSimulatorArm64
+          :flipcash2-client-protocol-wire:iosArm64MainKlibrary
+          :flipcash2-client-protocol-wire:iosSimulatorArm64MainKlibrary
+          :flipcash2-client-protocol-wire:iosArm64MetadataElements
+          :flipcash2-client-protocol-wire:iosSimulatorArm64MetadataElements
+          :flipcash2-client-protocol-wire:iosSimulatorArm64Test
+
+      - name: Verify the iOS publications assemble
+        run: >
+          ./gradlew
+          :flipcash2-client-protocol-wire:publishIosArm64PublicationToMavenLocal
+          :flipcash2-client-protocol-wire:publishIosSimulatorArm64PublicationToMavenLocal
+
+      - name: Save the Kotlin/Native distribution
+        if: github.ref == 'refs/heads/main' && steps.konan.outputs.cache-hit != 'true'
+        uses: actions/cache/save@v4
+        with:
+          path: ~/.konan
+          key: ${{ steps.konan.outputs.cache-primary-key }}
+
+  # The one name that stands for the three Kotlin lanes above.
+  kotlin:
+    name: Kotlin codegen
+    runs-on: ubuntu-latest
+    needs: [kotlin-root, kotlin-wire, kotlin-ios]
+    if: ${{ always() }}
+    steps:
+      - run: |
+          echo "root=${{ needs.kotlin-root.result }} wire=${{ needs.kotlin-wire.result }} ios=${{ needs.kotlin-ios.result }}"
+          test "${{ needs.kotlin-root.result }}" = success
+          test "${{ needs.kotlin-wire.result }}" = success
+          test "${{ needs.kotlin-ios.result }}" = success
 
   swift:
     name: Swift package
